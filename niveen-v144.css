@@ -1,7 +1,7 @@
-@charset "UTF-8";
-/* NIVEEN V144 — styles moved verbatim from niveen-v144.html, 47 <style> blocks in original order */
+/* NIVEEN V145 — style.css
+   جميع أكواد CSS من V145 بترتيبها الأصلي. كل قسم يبدأ بتعليق يذكر وسم <style> الذي نُقل منه. */
 
-/* ===== [1/47] <style> ===== */
+/* ===== [1/48] <style> ===== */
 
 
 /* ===== block 1 ===== */
@@ -1469,7 +1469,7 @@ input.hexin.bad{border-color:#DC2626;background:#FDECEC}
 @media print{.prdlgw{display:none!important}}
 
 
-/* ===== [2/47] <style id="wrdCss"> ===== */
+/* ===== [2/48] <style id="wrdCss"> ===== */
 
 .wrdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px;margin-top:8px}
 .wrdc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border:1.5px solid var(--line,#E8E8EC);border-radius:14px;background:#FFFFFF;cursor:pointer;font:inherit;color:#76243D;text-align:center}
@@ -2149,7 +2149,7 @@ html.nvs-lock,html.nvs-lock body{overflow:hidden!important}
 .nvselh{margin:14px 0 4px}
 
 
-/* ===== [3/47] <style id="v81-css"> ===== */
+/* ===== [3/48] <style id="v81-css"> ===== */
 
 /* ===== V81: الأبيض أساس، العنابي للهوية، الأخضر للإنجاز، الأحمر للمشكلات، الرمادي للثانوي ===== */
 :root{--b9:#76243D;--b8:#76243D;--b7:#76243D;--b6:#A51F36;--b5:#A51F36;--b4:#E8E8EC;--b3:#F8F9FA;--b2:#F8F9FA;--b1:#F8F9FA;
@@ -2506,7 +2506,7 @@ html body #v-home.on .hcard{padding:8px 8px 10px!important}
 @media(max-width:520px){html body #v-home.on .hcard .hico{height:56px!important}}
 
 
-/* ===== [4/47] <style id="v82-css"> ===== */
+/* ===== [4/48] <style id="v82-css"> ===== */
 
 /* ===== V82: لوحة المتابعة بأسلوب الرئيسية — أبيض، عنابي للهوية، أخضر للإنجاز، أحمر للمشكلات، رمادي للثانوي ===== */
 body:has(#v-dash.on){background:var(--g1)!important}
@@ -2578,7 +2578,7 @@ html body #v-dash.on .bar{gap:8px!important;flex-wrap:wrap}
 @media(max-width:600px){html body #v-dash.on .card{padding:16px!important;border-radius:20px!important}html body #v-dash.on .bar .btn{flex:1 1 calc(50% - 8px)}}
 
 
-/* ===== [5/47] <style id="v83-css"> ===== */
+/* ===== [5/48] <style id="v83-css"> ===== */
 
 /* ===== V83: تصميم موحّد مدمج لكل الأقسام (عدا الاستوديو والرئيسية) ===== */
 body:has(.view.on:not(#v-studio)){background:var(--g1)!important}
@@ -2671,7 +2671,7 @@ html body .view.on:not(#v-studio):not(#v-home) .net label{color:#FFFFFF!importan
 @media(max-width:700px){html body .view.on:not(#v-studio) table.rec tr,html body .view.on:not(#v-studio) table.lines tr{border:2px solid var(--v83-bd)!important}}
 
 
-/* ===== [6/47] <style id="v86-css"> ===== */
+/* ===== [6/48] <style id="v86-css"> ===== */
 
 /* ===== V86: الأقسام ودورة العمل ===== */
 .nvd-home .nvd-cnt{margin-top:auto;padding-top:8px;display:flex;gap:5px;flex-wrap:wrap;position:relative;z-index:1}
@@ -2766,7 +2766,7 @@ html body .view.on:not(#v-studio):not(#v-home) .net label{color:#FFFFFF!importan
 }
 
 
-/* ===== [7/47] <style id="v87-css"> ===== */
+/* ===== [7/48] <style id="v87-css"> ===== */
 
 /* V87 — تحديث حالة الطلبات السابقة */
 .st.stop{background:#FDECEC!important;color:#DC2626!important}
@@ -2817,7 +2817,7 @@ html body .view.on:not(#v-studio):not(#v-home) .net label{color:#FFFFFF!importan
 }
 
 
-/* ===== [8/47] <style id="v88-css"> ===== */
+/* ===== [8/48] <style id="v88-css"> ===== */
 
 /* V88 — سجل الطلبات كمركز متابعة */
 .trk-fd{margin:0 0 8px}
@@ -2882,10 +2882,10 @@ html body .view.on:not(#v-studio):not(#v-home) .net label{color:#FFFFFF!importan
 }
 
 
-/* ===== [9/47] <style id="v89-css"> ===== */
+/* ===== [9/48] <style id="v89-css"> ===== */
 .src-t{font-style:normal;font-size:.66rem;color:#737373}.src-u{display:grid;gap:2px;margin-top:2px}
 
-/* ===== [10/47] <style id="v90-css"> ===== */
+/* ===== [10/48] <style id="v90-css"> ===== */
 
 /* V90: لوحة المتابعة بالبطاقات — كل القواعد محصورة في #v-dash */
 html body #v-dash.ndb-in>:not([data-ndbpage]):not(#nvdBar){display:none!important}
@@ -2969,7 +2969,7 @@ html body #v-dash .ndb-pg[data-k="dep"] #nvxKpi{display:none}
 @media print{html body #v-dash .ndb-acts,html body #v-dash .ndb-tools{display:none!important}}
 
 
-/* ===== [11/47] <style id="v91-css"> ===== */
+/* ===== [11/48] <style id="v91-css"> ===== */
 
 /* V91: الرجوع بزر الهاتف/المتصفح؛ إخفاء أزرار الرئيسية والرجوع المكررة (العناصر ومعرّفاتها باقية) */
 html body #homeBtn.homebtn{display:none!important}
@@ -2978,13 +2978,13 @@ html body #nvdBar [data-nvdb="back"]{display:none!important}
 html body .scpg-top .scback{display:none!important}
 
 
-/* ===== [12/47] <style id="v92-css"> ===== */
+/* ===== [12/48] <style id="v92-css"> ===== */
 
 /* V92: قسم الإدارة — إخفاء بنود «الوظائف» الخمسة المكررة لأقسام لوحة المتابعة (تُفتح من بطاقات اللوحة). الأزرار ووظائفها باقية في الملف. */
 html body #v-dept .nvd-pane[data-d="adm"] [data-fc^="dash|"]{display:none!important}
 
 
-/* ===== [13/47] <style id="v94-css"> ===== */
+/* ===== [13/48] <style id="v94-css"> ===== */
 
 /* V94: «ماذا نعمل اليوم؟» فقط */
 html body #v-dash #ndbPS.nv94-kp{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -3040,7 +3040,7 @@ html body #v-dash .nv94-acts .nv94-o{background:#fff;color:var(--g9);border:2px 
 @media print{html body #v-dash .nv94-tg,html body #v-dash .nv94-acts{display:none!important}html body #v-dash .nv94-subs{display:grid!important}}
 
 
-/* ===== [14/47] <style id="v95-css"> ===== */
+/* ===== [14/48] <style id="v95-css"> ===== */
 
 /* V95: نظام تصميم لوحة المتابعة (من code.html): عنابي/ذهبي/كريمي/أبيض، بطاقات بيضاء بظلال ناعمة. محصور في #v-dash ونافذة تفاصيل الطلب المفتوحة منها */
 html body #v-dash,html body #sheetWrap.nv95-sh{
@@ -3269,7 +3269,7 @@ html body #v-dash .nvx-c.on{background:var(--n-dgl)!important;color:var(--n-dg)!
 @media print{html body #v-dash .nv95-back,html body #v-dash .nv95-vt{display:none!important}}
 
 
-/* ===== [15/47] <style id="v96-css"> ===== */
+/* ===== [15/48] <style id="v96-css"> ===== */
 
 /* ===================== V96: بطاقات أوامر التشغيل + نافذة التفاصيل حسب الملف المرجعي (لوحة المتابعة فقط) ===================== */
 /* مؤشرات الحالة: أقراص صغيرة بنقطة ملونة */
@@ -3370,7 +3370,7 @@ html body #v-dash .ndb-c{border:1px solid rgba(118,36,61,.14)!important}
 }
 
 
-/* ===== [16/47] <style id="v97-css"> ===== */
+/* ===== [16/48] <style id="v97-css"> ===== */
 
 /* V97 — إدارة الأوامر والتقارير اليومية */
 #v-wo{--w-c:#76243D;--w-c2:#76243D;--w-g:#E8E8EC;--w-ln:#E8E8EC;--w-mu:#6b5f5f;--w-bg:#F8F9FA}
@@ -3499,7 +3499,7 @@ html body #v-dash .ndb-c{border:1px solid rgba(118,36,61,.14)!important}
 @media print{.wodoc{font-size:11.5px}.wodoc .wd-top{flex-direction:row}.wodoc .wd-imgs img{width:31%}.wodoc tr,.wodoc .wd-txt{break-inside:avoid;page-break-inside:avoid}}
 
 
-/* ===== [17/47] <style id="v98-css"> ===== */
+/* ===== [17/48] <style id="v98-css"> ===== */
 
 /* V98 — تقارير الإنجاز */
 #v-wo .wr-acts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -3547,7 +3547,7 @@ html body #v-dash .ndb-c{border:1px solid rgba(118,36,61,.14)!important}
 }
 
 
-/* ===== [18/47] <style id="v99-css"> ===== */
+/* ===== [18/48] <style id="v99-css"> ===== */
 
 /* V99 — الربط بالأقسام */
 #v-wo .wo3-t td,#v-wo .wo3-t th{font-size:12px}
@@ -3580,7 +3580,7 @@ html body .wo3-dl button{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:cen
 }
 
 
-/* ===== [19/47] <style id="v100css"> ===== */
+/* ===== [19/48] <style id="v100css"> ===== */
 
 /* V100: قسم «تسجيل طلب عميل» — خطوات، بطاقات أصناف، مرفقات، عينات، توقيع، اعتماد. خاص بـ #v-form والنوافذ الجديدة فقط */
 :root{--ox-p:#76243D;--ox-p2:#76243D;--ox-g:#E8E8EC;--ox-cr:#FFFFFF;--ox-ln:#F8F9FA;--ox-tx:#541629;--ox-mu:#7A6A6C;--ox-ok:#2F6B4F;--ox-bad:#DC2626;--ox-wr:#9A5B0B}
@@ -3850,7 +3850,7 @@ body.ox-modal{overflow:hidden}
 @media print{.ox-dlgs,.ox-prf{display:none!important}}
 
 
-/* ===== [20/47] <style id="v101css"> ===== */
+/* ===== [20/48] <style id="v101css"> ===== */
 
 /* V101: قسم المواد والحصر — قالب موحّد */
 :root{--mx-p:#76243D;--mx-p2:#A51F36;--mx-bd:#E8E8EC;--mx-mu:#6f6461;--mx-bg:#F8F9FA;--mx-ok:#15803D;--mx-okb:#e7f3ea;--mx-lo:#8a5a00;--mx-lob:#F8F9FA;--mx-out:#DC2626;--mx-outb:#F8F9FA}
@@ -3975,7 +3975,7 @@ body.mx-modal{overflow:hidden}
 }
 
 
-/* ===== [21/47] <style id="v102css"> ===== */
+/* ===== [21/48] <style id="v102css"> ===== */
 
 /* V102: تفاصيل الطلب في «دورة العمل» داخل نافذة منبثقة — بطاقات على نمط التصميم المرجعي */
 :root{--wm-p:#76243D;--wm-p2:#A51F36;--wm-g:#E8E8EC;--wm-ok:#1b7a3a;--wm-okb:#e6f4ea;--wm-bad:#DC2626;--wm-badb:#F8F9FA;--wm-mu:#8a8f98;--wm-ink:#1d1d1f;--wm-ln:#ececef}
@@ -4079,7 +4079,7 @@ html body #v-wf#v-wf #wfModal .wf-log>summary{padding:12px 0;cursor:pointer;colo
 @media (max-width:420px){.wm-sts{gap:4px;padding:10px 4px}.wm-st{gap:5px}.wm-st b{font-size:.84rem}.wm-acts{flex-wrap:wrap}}
 
 
-/* ===== [22/47] <style id="v103css"> ===== */
+/* ===== [22/48] <style id="v103css"> ===== */
 
 /* V103: بطاقات «إدارة الأوامر» و«دورة العمل» بنفس التصميم المرجعي (مثل نافذة تفاصيل الطلب V102) */
 html body #v-wo#v-wo .wo-grid,html body #v-wf#v-wf .wf-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
@@ -4136,7 +4136,7 @@ html body #v-wo#v-wo .wo-k{border-radius:18px}
 @media (max-width:420px){.pc .pc-sts{gap:3px}.pc .pc-st b{font-size:.78rem}html body #v-wo#v-wo .wo-grid,html body #v-wf#v-wf .wf-board{grid-template-columns:1fr}}
 
 
-/* ===== [23/47] <style id="v104css"> ===== */
+/* ===== [23/48] <style id="v104css"> ===== */
 
 /* V104: «الوظائف» بنفس شبكة وشكل «الشاشات» */
 html body #v-dept .nvd-fns{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
@@ -4151,7 +4151,7 @@ html body #v-dept .nvd-fns .fc-ft span{font-size:.78rem}
 @media(max-width:380px){html body #v-dept .nvd-fns{grid-template-columns:1fr}}
 
 
-/* ===== [24/47] <style id="v105css"> ===== */
+/* ===== [24/48] <style id="v105css"> ===== */
 
 /* V105: على الهاتف خانات «كل المراحل» و«كل الفروع» و«كل المواعيد» في صف واحد، و«مسح الفلاتر» بجانب البحث، بحجم أصغر ومسافات أقل */
 @media(max-width:520px){
@@ -4164,7 +4164,7 @@ html body #v-dept .nvd-fns .fc-ft span{font-size:.78rem}
 }
 
 
-/* ===== [25/47] <style id="v106css"> ===== */
+/* ===== [25/48] <style id="v106css"> ===== */
 
 /* V106: الصفحة الرئيسية على الهاتف أصغر قليلًا: «لوحة المصنع» وحالة الطلبات في سطر واحد، بطاقة «طلب جديد» أصغر، ومسافة أقل قبل «الأقسام» */
 @media(max-width:520px){
@@ -4187,7 +4187,7 @@ html body #v-dept .nvd-fns .fc-ft span{font-size:.78rem}
 }
 
 
-/* ===== [26/47] <style id="v107css"> ===== */
+/* ===== [26/48] <style id="v107css"> ===== */
 
 /* V107: بطاقات الأقسام بنفس البطاقة المرجعية: غلاف، دائرة بأيقونة القسم، عنوان، ثلاثة أرقام بفواصل، زر عريض. ثلاث بطاقات في كل صف */
 html body #v-home.on .hgrid.nvd-home{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;padding-top:4px!important;max-width:none!important;align-items:stretch!important}
@@ -4232,7 +4232,7 @@ html body #v-home.on .hgrid.nvd-home>.hcard.nvd-tile:active{transform:scale(.98)
 }
 
 
-/* ===== [27/47] <style id="v108css"> ===== */
+/* ===== [27/48] <style id="v108css"> ===== */
 
 /* V108: بطاقات الأقسام بطاقتين في كل صف، والأرقام تحت العنوان كما في V107 */
 html body #v-home.on .hgrid.nvd-home{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -4249,7 +4249,7 @@ html body #v-home.on .hgrid.nvd-home>.hcard.nvd-tile>b{min-height:0!important}
 }
 
 
-/* ===== [28/47] <style id="v109css"> ===== */
+/* ===== [28/48] <style id="v109css"> ===== */
 
 /* V109: «حلقة الحالات» مطابقة للمعاينة: حواف دائرية، إطار رفيع، بلا ظل، حلقة رفيعة، ثلاث بطاقات في كل صف */
 html body #v-home.on .hgrid.nvd-home{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;align-items:stretch!important}
@@ -4306,7 +4306,7 @@ html body #v-home.on .hgrid.nvd-home>.hcard.nvd-tile>small{margin-top:6px!import
 @media(max-width:380px){html body #v-home.on .hgrid.nvd-home>.hcard.nvd-tile>b{font-size:.5rem!important}}
 
 
-/* ===== [29/47] <style id="v110css"> ===== */
+/* ===== [29/48] <style id="v110css"> ===== */
 
 /* V110: حركة خفيفة لأيقونات بطاقات الأقسام: رسم الخطوط عند الظهور، ثم نبضة للجزء الملوّن وطفو هادئ. CSS فقط، وتتوقف مع «تقليل الحركة» */
 @keyframes nv110draw{from{stroke-dashoffset:160}to{stroke-dashoffset:0}}
@@ -4325,7 +4325,7 @@ html body #v-home.on .hgrid.nvd-home>.hcard.nvd-tile>small{margin-top:6px!import
 }
 
 
-/* ===== [30/47] <style id="v111css"> ===== */
+/* ===== [30/48] <style id="v111css"> ===== */
 
 /* V111: «نشارة ذهبية» لأعلى الرئيسية: شريط عنابي بعروق خشب ونشارة ذهبية متحركة، وبطاقة زجاجية بيضاء فيها الأرقام كبلاطات وزر «تسجيل طلب جديد». الحركة مستمرة وتتوقف مع «تقليل الحركة». */
 html body #v-home.on .nv111-band{position:relative;overflow:hidden;margin:12px 0 0;padding:16px 16px 74px;border-radius:24px;color:#fff;
@@ -4400,7 +4400,7 @@ html body #v-home.on .nv111-band~.hbanner .v81-hn.on{border-color:#76243D!import
 @keyframes nv111dot{from{box-shadow:0 0 0 0 rgba(165,31,54,.6)}to{box-shadow:0 0 0 10px rgba(165,31,54,0)}}
 
 
-/* ===== [31/47] <style id="v112css"> ===== */
+/* ===== [31/48] <style id="v112css"> ===== */
 
 /* V112: بطاقات «العملاء ومشاريعهم» بتصميم بطاقات الأقسام (حواف مستديرة، حد رفيع، شريط جانبي عنابي، حلقة)، وملف العميل في نافذة منبثقة */
 html body #v-list.view :is(#nvclBody,#nvdlBody) table.rec.nv112-tbl{display:none!important}
@@ -4457,7 +4457,7 @@ html.nv112-lock #v-list.view{transform:none!important;animation:none!important;f
 @keyframes nv112up{from{transform:translateY(24px);opacity:.4}}
 
 
-/* ===== [32/47] <style id="v113css"> ===== */
+/* ===== [32/48] <style id="v113css"> ===== */
 
 /* V113: «العملاء ومشاريعهم» شاشة في قسم المبيعات؛ زر الوظيفة المكرر مخفي، وبطاقة العملاء لا تتكرر أسفل سجل الطلبات */
 #v-dept .nvd-pane[data-d="sal"] .nvd-fn[data-fc="list|nvclCard"]{display:none!important}
@@ -4470,7 +4470,7 @@ html.nv112-lock #v-list.view{transform:none!important;animation:none!important;f
 #v-list .nv112-dlg table.rec td>.nv113-v .scwfb,#v-list .nv112-dlg table.rec td>.nv113-v small{margin-inline-start:6px;white-space:nowrap}
 
 
-/* ===== [33/47] <style id="v114css"> ===== */
+/* ===== [33/48] <style id="v114css"> ===== */
 
 /* V114: كل شاشة تتبع قسمًا واحدًا */
 .view .nv114-off{display:none!important}
@@ -4479,7 +4479,7 @@ html.nv112-lock #v-list.view{transform:none!important;animation:none!important;f
 #nvdBar [data-nvdb="all"],#nvdBar [data-nvdb="part"]{display:none!important}
 
 
-/* ===== [34/47] <style id="v115css"> ===== */
+/* ===== [34/48] <style id="v115css"> ===== */
 
 /* V115: تصميم البطاقات الرئيسية (V109 «حلقة الحالات» + حركة V110) على شاشات الأقسام — على الهاتف فقط، وسطح المكتب كما هو */
 #v-dept .nvd-fn.nv115-moved{display:none!important}
@@ -4569,7 +4569,7 @@ html body #v-dept.on .nvd-pane .hgrid{align-items:start!important;grid-auto-rows
 }
 
 
-/* ===== [35/47] <style id="v116css"> ===== */
+/* ===== [35/48] <style id="v116css"> ===== */
 
 /* V116: الهوية المركزية — كل الألوان والمقاسات من هنا. أي تطوير لاحق يستخدم متغيرات --nv-* فقط */
 :root{
@@ -4625,7 +4625,7 @@ html body #v-dash,html body #sheetWrap.nv95-sh{--n-cr:var(--nv-primary);--n-crd:
 #v-wo{--w-c:var(--nv-primary);--w-c2:var(--nv-primary);--w-g:var(--nv-primary-light);--w-ln:var(--nv-border);--w-bg:var(--nv-primary-soft)}
 
 
-/* ===== [36/47] <style id="v117css"> ===== */
+/* ===== [36/48] <style id="v117css"> ===== */
 
 /* V117: دمج الأحمر القاني مع العنابي — ألوان فقط، بلا تغيير في الأحجام أو الترتيب */
 :root{
@@ -4654,13 +4654,13 @@ html body #v-home.on .hgrid.nvd-home>.hcard.nvd-tile:not(#_a)::before,
 html body #v-dept.on .nvd-pane .hgrid>.hcard:not(#_a)::before{background:var(--nv-red-burgundy)!important}
 
 
-/* ===== [37/47] <style id="v118css"> ===== */
+/* ===== [37/48] <style id="v118css"> ===== */
 
 /* V118: الشاشات المكررة مخفية فقط (لم تُحذف) */
 .view .nv118-off,#v-dept .nv118-moved{display:none!important}
 
 
-/* ===== [38/47] <style id="v119css"> ===== */
+/* ===== [38/48] <style id="v119css"> ===== */
 
 /* V119: سلايدر «طلبات بانتظار هذا القسم» على نموذج البطاقة المرسل */
 #v-dept .nvd-h3.nv119-h{display:flex;align-items:center;gap:8px}
@@ -4701,7 +4701,7 @@ html body #v-dept .nv119-c .nv119-pl.st.done:not(#_a){background:#F0FDF4!importa
 @media(max-width:360px){.nv119-go{padding:9px 10px}.nv119-ks b{font-size:.8rem}}
 
 
-/* ===== [39/47] <style id="v120css"> ===== */
+/* ===== [39/48] <style id="v120css"> ===== */
 
 /* V120: صورة الصنف في غلاف البطاقة */
 #v-dept .nv119-c .nv119-cv.nv120-ph{height:96px;background:#F8F9FA}
@@ -4710,7 +4710,7 @@ html body #v-dept .nv119-c .nv119-pl.st.done:not(#_a){background:#F0FDF4!importa
 #v-dept .nv119-c .nv119-cv.nv120-ph~.nv119-av{top:66px}
 
 
-/* ===== [40/47] <style id="v121css"> ===== */
+/* ===== [40/48] <style id="v121css"> ===== */
 
 /* من v95-css */
 html body #nvclBody .nv112-dlg.nv121:not(#_a):not(#_b){--n-cr:#76243D;--n-crd:#541629;--n-crl:#76243D;--n-gd:#E8E8EC;--n-gdl:#E8E8EC;--n-gds:#FFFFFF;--n-sf:#FFFFFF;--n-cream:#F8F9FA;--n-bd:#F8F9FA;
@@ -4816,7 +4816,7 @@ html body #nvclBody .nv112-dlg.nv121:not(#_a):not(#_b) .nv121-kv :is(input,selec
 html body #nvclBody .nv112-dlg.nv121:not(#_a):not(#_b) .trk-st .trk-g b small{display:inline;font-size:.7rem;color:#737373;font-weight:600;margin-inline-start:6px}
 
 
-/* ===== [41/47] <style id="v122css"> ===== */
+/* ===== [41/48] <style id="v122css"> ===== */
 
 /* V122: بطاقات أقسام الرئيسية على الكمبيوتر فقط بتصميم V108 (بطاقتان في الصف، شريط، دائرة الأيقونة، ثلاثة أرقام، «فتح القسم») بألوان الهوية. الهاتف كما هو. */
 @media(min-width:761px){
@@ -4849,7 +4849,7 @@ html body #v-home.on .hgrid.nvd-home>.hcard.nvd-tile:not(#_a):not(#_b):not(#_c)>
 }
 
 
-/* ===== [42/47] <style id="v123css"> ===== */
+/* ===== [42/48] <style id="v123css"> ===== */
 
 /* V123 شاشة عناصر التكلفة: لوحة الربحية + أقسام تُطوى + بند بسطر واحد + نافذة تعديل */
 html body #costBody.nv123{--nv123-line:#E8E8EC;--nv123-soft:#F8F9FA;--nv123-ink:#292929;--nv123-mut:#737373;--nv123-pri:#76243D;--nv123-ok:#15803D;--nv123-bad:#DC2626;--nv123-warn:#B45309}
@@ -4955,7 +4955,7 @@ html body #costBody.nv123:not(#_a):not(#_b) table.nv123-tb td:last-child .btn::a
 @media (prefers-reduced-motion:reduce){html body #costBody.nv123 .nv123-car,html body #costBody.nv123 .nv123-det summary::before{transition:none}}
 
 
-/* ===== [43/47] <style id="v124css"> ===== */
+/* ===== [43/48] <style id="v124css"> ===== */
 
 /* V124: أدوات تصميم V123 لشاشات التخطيط والتكاليف */
 /* V123 شاشة عناصر التكلفة: لوحة الربحية + أقسام تُطوى + بند بسطر واحد + نافذة تعديل */
@@ -5148,7 +5148,7 @@ html body .nv124k:not(#_a):not(#_b) #nv124PcLg{border:1px solid var(--nv123-line
 html body .nv124k:not(#_a):not(#_b) #nv124PcLg .nv123-ln:last-child{border-bottom:0}
 
 
-/* ===== [44/47] <style id="v125css"> ===== */
+/* ===== [44/48] <style id="v125css"> ===== */
 
 /* V125: إصلاح نوافذ التعديل (V123/V124). حركة ظهور الشاشة (rise … both) تُبقي transform على .view بعد انتهائها،
    فيصير position:fixed نسبةً للشاشة لا للنافذة، فتظهر النافذة أسفل الصفحة مع قفل التمرير.
@@ -5156,7 +5156,7 @@ html body .nv124k:not(#_a):not(#_b) #nv124PcLg .nv123-ln:last-child{border-botto
 .view.on{animation-fill-mode:backwards!important}
 
 
-/* ===== [45/47] <style id="v126css"> ===== */
+/* ===== [45/48] <style id="v126css"> ===== */
 
 /* V126: قسم المشتريات والموردون بالتصميم 13 (ملخص + أيام التوريد + فلاتر + بطاقات الخامات + نوافذ من أسفل) */
 html body .nv124k:not(#_a):not(#_b) .nv126{--l:#E8E8EC;--s:#F8F9FA;--k:#292929;--m:#737373;--p:#76243D;--ok:#15803D;--bad:#DC2626;--w:#B45309;display:flex;flex-direction:column;gap:10px;margin:2px 0 4px}
@@ -5281,7 +5281,7 @@ html body .view .card.nv126-w .nv126-x{display:inline-block}
 }
 
 
-/* ===== [46/47] <style id="v127css"> ===== */
+/* ===== [46/48] <style id="v127css"> ===== */
 
 /* V127: المواد والمخزون — شاشة رئيسية (أزرار سريعة + بنتو) وصفحة قسم (رف عبوات) */
 #mxRoot.nv127-on{--l:#E8E8EC;--s:#F8F9FA;--k:#292929;--m:#737373;--p:#76243D;--ok:#15803D;--bad:#DC2626;--w:#B45309}
@@ -5447,7 +5447,7 @@ html body #xfPcCard.nv127-k:not(#_a)>.bar .btn{margin:0}
 @media (prefers-reduced-motion:reduce){html body #mxRoot .mx-op,.nv127-xt{animation:none!important}}
 
 
-/* ===== [47/47] <style id="v128css"> ===== */
+/* ===== [47/48] <style id="v128css"> ===== */
 
 /* V128: مراحل التصنيع — التصميم 1 (معرض صور الأصناف + صفحة بطاقة التصنيع) */
 :root{--n8-p:#76243D;--n8-rb:#A51F36;--n8-l:#E8E8EC;--n8-s:#F8F9FA;--n8-k:#292929;--n8-m:#737373;--n8-ok:#15803D;--n8-w:#B45309;--n8-bad:#DC2626;--n8-g:linear-gradient(135deg,#A51F36,#76243D 55%,#541629)}
@@ -6759,3 +6759,6 @@ html body:not(#_a):not(#_b):not(#_c) #v-scope.nv143 .nv143-pn{grid-column:2!impo
 html body:not(#_a):not(#_b):not(#_c) #v-scope.nv143 .fv3 .clw{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 }
 
+
+/* ===== [48/48] <style id="v145css"> ===== */
+@media print{#sheet.nv145-sc img{box-shadow:none!important}}
