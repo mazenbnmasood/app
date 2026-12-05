@@ -1,3 +1,8 @@
+/* NIVEEN V145 — app.js
+   جميع أكواد JavaScript من V145 بترتيب تنفيذها الأصلي. كل قسم يبدأ بتعليق يذكر وسم <script> الذي نُقل منه.
+   خريطة الاستيراد (importmap) بقيت في index.html لأن المتصفحات لا تقبلها إلا داخل الصفحة. */
+
+;/* ===== [1/43] <script> ===== */
 
 
 (function(){
@@ -25,7 +30,15 @@ function uid(){return 'o'+Date.now().toString(36)+Math.random().toString(36).sli
 function nextNo(){
   var y=new Date().getFullYear(),mx=0;
   orders.forEach(function(o){var m=/-(\d+)$/.exec(o.orderNo||'');if(m&&(o.orderNo||'').indexOf(String(y))>-1)mx=Math.max(mx,parseInt(m[1],10));});
+  /* V146: لا يعود الترقيم إلى رقم طلب حُذف — أعلى رقم استُخدم لكل سنة محفوظ في الإعدادات */
+  mx=Math.max(mx,(cfg.noSeq&&+cfg.noSeq[y])||0);
   return 'ORD-'+y+'-'+('0000'+(mx+1)).slice(-4);
+}
+/* V146: يُرفع عدّاد الترقيم عند الحفظ فقط (فتح نموذج فارغ لا يستهلك رقمًا) */
+function nvSeqBump(){
+  var s=cfg.noSeq||{};
+  orders.forEach(function(o){var no=o.orderNo||'',m=/-(\d+)$/.exec(no),y=/(20\d\d)/.exec(no);if(m&&y){var n=parseInt(m[1],10);if(n>(+s[y[1]]||0))s[y[1]]=n;}});
+  cfg.noSeq=s;
 }
 function isLate(o){return o.deliveryDate&&o.deliveryDate<today()&&o.status!==STATUS[4]&&o.status!==STATUS[5];}
 function sIdx(s){var i=STATUS.indexOf(s);return i<0?0:i;}
@@ -263,7 +276,9 @@ function compute(lines,discPct,charges,taxPct,deposit){
   });
   var sub=gross-disc, dv=sub*num(discPct)/100, taxable=sub-dv, tax=taxable*num(taxPct)/100;
   var net=taxable+num(charges)+tax;
-  return {qty:qty,gross:gross,itemDisc:disc,subtotal:sub,tax:tax,net:net,remain:net-num(deposit)};
+  /* V147: المبالغ تُحفظ مقرّبة إلى خانتين (لا 0.30000000000000004) */
+  var m2=function(x){return Math.round((x+(x<0?-1:1)*Number.EPSILON)*100)/100;};
+  return {qty:qty,gross:m2(gross),itemDisc:m2(disc),subtotal:m2(sub),tax:m2(tax),net:m2(net),remain:m2(m2(net)-num(deposit))};
 }
 function calc(){
   var lines=[];
@@ -530,7 +545,21 @@ function v81Render(){
 function refresh(){nvSafe('renderDash',function(){renderDash();});nvSafe('renderList',function(){renderList();});nvSafe('renderProd',function(){renderProd();});nvSafe('renderHome',function(){renderHome();});schedSave();}
 /* V93: خطأ في قسم واحد (بسبب سجل غير مكتمل) لا يوقف عرض بقية التطبيق؛ الأخطاء تُسجَّل في NV93.errs */
 function nvTo(p,ms){return Promise.race([p,new Promise(function(r){setTimeout(function(){r(null);},ms);})]);}
-var NV93E=[];function nvSafe(n,f){try{return f();}catch(e){NV93E.push(n+': '+(e&&e.message));if(NV93E.length>50)NV93E.shift();try{console.error('[V93] '+n,e);}catch(x){}}}
+var NV93E=[];function nvSafe(n,f){try{return f();}catch(e){NV93E.push(n+': '+(e&&e.message));if(NV93E.length>50)NV93E.shift();try{console.error('[V93] '+n,e);}catch(x){}nvLog(n,e);}}
+/* ===== V147: سجل أخطاء دائم على الجهاز (آخر 200)، يراه المدير في «سجل التغييرات وفحص البيانات» ===== */
+var NVE={list:null,t:null};
+function nvLog(where,e){
+  try{
+    var m=(e&&(e.message||e.reason&&e.reason.message))||String(e||'');if(!m)return;
+    if(where!=='window'&&where!=='promise'){try{console.error('[NIVEEN] '+where,e);}catch(x){}}
+    var r={t:Date.now(),w:String(where||'').slice(0,60),m:String(m).slice(0,300),s:String((e&&e.stack)||'').split('\n').slice(1,3).join(' | ').slice(0,300)};
+    var go=function(){NVE.list.push(r);if(NVE.list.length>200)NVE.list=NVE.list.slice(-200);clearTimeout(NVE.t);NVE.t=setTimeout(function(){idbSet('errlog',NVE.list).catch(function(){});},500);};
+    if(NVE.list)go();else idbGet('errlog').then(function(l){NVE.list=Array.isArray(l)?l:[];go();},function(){NVE.list=[];go();});
+  }catch(x){}
+}
+function nvErrList(){return NVE.list?Promise.resolve(NVE.list.slice()):idbGet('errlog').then(function(l){return Array.isArray(l)?l:[];}).catch(function(){return [];});}
+window.addEventListener('error',function(ev){if(ev&&ev.message)nvLog('window',ev.error||{message:ev.message});});
+window.addEventListener('unhandledrejection',function(ev){nvLog('promise',ev&&ev.reason||'');});
 
 function bars(el,rows,cls){
   var mx=Math.max.apply(null,rows.map(function(r){return r[1];}).concat([1]));
@@ -2274,7 +2303,10 @@ function viewSheetHtml(v){
   return '<h2>'+esc(VIEW_NAMES[v]||v)+'</h2><table class="kv"><tr><td>تاريخ الطباعة</td><td>'+esc(today())+'</td></tr></table>'+cl.innerHTML;
 }
 function printView(v){
-  var h=viewSheetHtml(v);if(!h){toast('لا يوجد ما يمكن طباعته في هذا القسم.');return;}
+  var h=viewSheetHtml(v);
+  /* V148: تبويب المخزون يعرض بطاقات (أزرار) لا تُطبع فكانت الورقة شبه فارغة؛ نطبع جدول المخزون الكامل بدلها */
+  var mt=$('mxT_stock');if(v==='mats'&&mt&&mt.getAttribute('aria-selected')==='true'&&materials.length&&$('stockSec')){stockPrint();return;}
+  if(!h){toast('لا يوجد ما يمكن طباعته في هذا القسم.');return;}
   printPdf(h,'قسم-'+(VIEW_NAMES[v]||v)+'-'+today(),v==='mats'||v==='cycle');
 }
 function addViewPrintButtons(){
@@ -10199,13 +10231,50 @@ var SECS=['dash','form','list','scope','cat','gal','studio','cost','cycle','mats
 var PRESETS={'مبيعات / مندوب':['form','list','scope','cat','gal'],'مخزن / مشتريات':['mats','mrp','pr','xfer'],'إنتاج / ورشة':['job','xfer'],'محاسب':['dash','cost']};
 var curUser=null,accDraft=null;
 function pinHash(p){return hsh('pin:'+p);}
+/* ===== V147: رموز PIN بتشفير PBKDF2-SHA256 مع ملح عشوائي، وجلسة برمز عشوائي بدل كتابة اسم المستخدم =====
+   ملاحظة: تطبيق يعمل كاملًا في المتصفح لا يحقق حماية تامة دون خادم؛ هذه الطبقة تمنع التجاوز السهل وتبطئ تخمين الرموز */
+var NVAU={uid:null,pending:true,IT:120000};
+function nvaOk(){return !!(window.crypto&&crypto.subtle&&window.TextEncoder);}
+function nvb64(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s);}
+function nvunb64(t){var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function nvaDerive(p,salt,it){return crypto.subtle.importKey('raw',new TextEncoder().encode('pin:'+p),'PBKDF2',false,['deriveBits'])
+  .then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:it,hash:'SHA-256'},k,256);})
+  .then(function(b){return 'p2$'+it+'$'+nvb64(salt)+'$'+nvb64(new Uint8Array(b));});}
+/* بصمة جديدة لرمز: مشفّرة إن أمكن، وإلا البصمة القديمة (متصفح بلا Web Crypto) */
+function pinHashNew(p){if(!nvaOk())return Promise.resolve(pinHash(p));return nvaDerive(p,crypto.getRandomValues(new Uint8Array(16)),NVAU.IT);}
+/* هل يطابق الرمز البصمة المحفوظة؟ يقبل البصمات القديمة كي لا تتعطل الرموز الحالية */
+function pinCheck(p,stored){
+  if(!stored||!p)return Promise.resolve(false);
+  if(stored.indexOf('p2$')!==0)return Promise.resolve(stored===pinHash(p));
+  if(!nvaOk())return Promise.resolve(false);
+  var a=stored.split('$');return nvaDerive(p,nvunb64(a[2]),+a[1]).then(function(h){return h===stored;},function(){return false;});
+}
+function nvaHashTok(t){if(!nvaOk())return Promise.resolve(hsh('tok:'+t));return crypto.subtle.digest('SHA-256',new TextEncoder().encode('tok:'+t)).then(function(b){return nvb64(new Uint8Array(b));});}
+function nvaSessions(){return idbGet('sessions').then(function(m){return m&&typeof m==='object'?m:{};}).catch(function(){return {};});}
+/* استئناف الجلسة بعد إعادة التحميل: رمز عشوائي في ذاكرة التبويب يجب أن تقابله بصمته في قاعدة الجهاز */
+function nvaResume(){
+  NVAU.pending=true;var t=null;try{t=sessionStorage.getItem('nvtok');sessionStorage.removeItem('uid');}catch(e){}
+  if(!t){NVAU.uid=null;NVAU.pending=false;return Promise.resolve();}
+  return Promise.all([nvaHashTok(t),nvaSessions()]).then(function(x){var e=x[1][x[0]];NVAU.uid=(e&&Date.now()-e.t<864e5)?e.u:null;})
+    .catch(function(){NVAU.uid=null;}).then(function(){NVAU.pending=false;});
+}
+function nvaLogin(u){
+  NVAU.uid=u;var t=nvb64(crypto.getRandomValues?crypto.getRandomValues(new Uint8Array(24)):new Uint8Array(0))||String(Math.random());
+  try{sessionStorage.setItem('nvtok',t);}catch(e){}
+  return Promise.all([nvaHashTok(t),nvaSessions()]).then(function(x){var m=x[1],now=Date.now();
+    Object.keys(m).forEach(function(k){if(!m[k]||now-m[k].t>864e5)delete m[k];});m[x[0]]={u:u,t:now};return idbSet('sessions',m);}).catch(function(e){nvLog('session',e);});
+}
+function nvaLogout(){
+  var t=null;try{t=sessionStorage.getItem('nvtok');sessionStorage.removeItem('nvtok');}catch(e){}NVAU.uid=null;
+  if(t)Promise.all([nvaHashTok(t),nvaSessions()]).then(function(x){delete x[1][x[0]];return idbSet('sessions',x[1]);}).catch(function(){});
+}
 function pinsOn(){return !!cfg.admin;}
 function can(v){if(!curUser)return false;if(v==='catsec'||v==='catsub')v='cat';if(curUser.id==='admin'||v==='home')return true;return (curUser.views||[]).indexOf(v)>-1||((v==='cat'||v==='gal'||v==='studio')&&(curUser.views||[]).indexOf('scope')>-1)||(v==='panel'&&(curUser.views||[]).indexOf('mats')>-1);}
 function applyRole(){
   var u=null;
   if(!pinsOn())u={id:'admin',name:'المدير'};
   else{
-    var id=null;try{id=sessionStorage.getItem('uid');}catch(e){}
+    var id=NVAU.uid;
     if(id==='admin')u={id:'admin',name:'المدير'};
     else u=(cfg.users||[]).filter(function(x){return x&&x.id===id;})[0]||null;
   }
@@ -10236,34 +10305,48 @@ function renderAcc(force){
   }).join(''):'<div class="empty">لا يوجد مستخدمون بعد. اضغط «إضافة مستخدم».</div>';
 }
 function saveAcc(){
-  var adm=$('accAdmin').value.trim(),admH=cfg.admin||'';
-  if(adm){if(adm.length<4){toast('رمز المدير يجب أن يكون 4 خانات أو أكثر');return;}admH=pinHash(adm);}
-  if(!admH){toast('حدّد رمز المدير أولًا');return;}
-  var users=[],seen={};seen[admH]='المدير';
+  if(!accDraft)accDraft=accFromCfg();
+  var adm=$('accAdmin').value.trim();
+  if(adm&&adm.length<4){toast('رمز المدير يجب أن يكون 4 خانات أو أكثر');return Promise.resolve();}
+  if(!adm&&!cfg.admin){toast('حدّد رمز المدير أولًا');return Promise.resolve();}
+  /* E: كل رمز بصيغته: نص جديد (p) أو بصمة محفوظة (h) */
+  var E=[{nm:'المدير',p:adm||null,h:adm?null:cfg.admin}],rows=[];
   for(var i=0;i<accDraft.length;i++){
-    var d=accDraft[i],old=(cfg.users||[]).filter(function(x){return x.id===d.id;})[0],nm=(d.name||'').trim(),ph=old?old.pin:'';
-    if(!nm){toast('اكتب اسم كل مستخدم');return;}
-    if(d.pinNew){if(d.pinNew.length<4){toast('رمز '+nm+' يجب أن يكون 4 خانات أو أكثر');return;}ph=pinHash(d.pinNew);}
-    if(!ph){toast('حدّد رمزًا للمستخدم '+nm);return;}
-    if(seen[ph]){toast('رمز '+nm+' يتشابه مع رمز '+seen[ph]+'، اختر رمزًا مختلفًا');return;}
-    seen[ph]=nm;
-    users.push({id:d.id,name:nm,pin:ph,views:d.views.slice()});if(Array.isArray(d.acts))users[users.length-1].acts=d.acts.slice();
+    var d=accDraft[i],old=(cfg.users||[]).filter(function(x){return x.id===d.id;})[0],nm=(d.name||'').trim();
+    if(!nm){toast('اكتب اسم كل مستخدم');return Promise.resolve();}
+    if(d.pinNew&&d.pinNew.length<4){toast('رمز '+nm+' يجب أن يكون 4 خانات أو أكثر');return Promise.resolve();}
+    if(!d.pinNew&&!(old&&old.pin)){toast('حدّد رمزًا للمستخدم '+nm);return Promise.resolve();}
+    E.push({nm:nm,p:d.pinNew||null,h:d.pinNew?null:old.pin});rows.push(d);
   }
-  cfg.admin=admH;cfg.users=users;delete cfg.pins;
-  try{sessionStorage.setItem('uid','admin');}catch(e){}
-  accDraft=null;schedSave();applyRole();renderAcc(true);toast('تم حفظ المستخدمين والصلاحيات. ستُطلب الرموز عند فتح التطبيق على أي جهاز');
+  /* لا يجوز رمزان متطابقان: يُقارن كل رمز جديد بكل الرموز الأخرى (البصمات مملّحة فلا تُقارن مباشرة) */
+  var pairs=[];E.forEach(function(a,i){E.forEach(function(b,j){if(j<=i||(!a.p&&!b.p))return;pairs.push([a,b]);});});
+  var btn=$('accSave');if(btn)btn.disabled=true;
+  return Promise.all(pairs.map(function(x){var a=x[0],b=x[1];if(a.p&&b.p)return Promise.resolve(a.p===b.p?x:null);var pl=a.p?a:b,hs=a.p?b:a;return pinCheck(pl.p,hs.h).then(function(m){return m?x:null;});}))
+  .then(function(R){
+    var dup=R.filter(Boolean)[0];if(dup){toast('رمز '+dup[1].nm+' يتشابه مع رمز '+dup[0].nm+'، اختر رمزًا مختلفًا');return;}
+    return Promise.all(E.map(function(e){return e.p?pinHashNew(e.p):Promise.resolve(e.h);})).then(function(H){
+      var users=rows.map(function(d,i){var u={id:d.id,name:E[i+1].nm,pin:H[i+1],views:d.views.slice()};if(Array.isArray(d.acts))u.acts=d.acts.slice();return u;});
+      cfg.admin=H[0];cfg.users=users;delete cfg.pins;
+      return nvaLogin('admin').then(function(){accDraft=null;schedSave();applyRole();renderAcc(true);toast('تم حفظ المستخدمين والصلاحيات. ستُطلب الرموز عند فتح التطبيق على أي جهاز');});
+    });
+  }).catch(function(e){nvLog('saveAcc',e);toast('تعذّر حفظ الرموز. حاول مرة أخرى.');}).then(function(){if(btn)btn.disabled=false;});
 }
 function initAccess(){
+  NVAU.ready=nvaResume().then(function(){applyRole();});
   $('lockGo').onclick=function(){
-    var h=pinHash($('lockPin').value.trim()),hit=null;
-    if(cfg.admin&&cfg.admin===h)hit='admin';
-    else (cfg.users||[]).forEach(function(u){if(u.pin&&u.pin===h)hit=u.id;});
-    if(!hit){$('lockErr').style.display='block';$('lockPin').value='';$('lockPin').focus();return;}
-    try{sessionStorage.setItem('uid',hit);}catch(e){}
-    applyRole();show('home');
+    var pin=$('lockPin').value.trim(),btn=$('lockGo');if(btn.disabled)return;btn.disabled=true;
+    var C=[{id:'admin',h:cfg.admin}].concat((cfg.users||[]).map(function(u){return {id:u.id,h:u.pin,u:u};})).filter(function(c){return c.h;});
+    /* يُفحص كل رمز بالترتيب حتى أول تطابق */
+    var i=0;function next(){if(i>=C.length)return Promise.resolve(null);var c=C[i++];return pinCheck(pin,c.h).then(function(m){return m?c:next();});}
+    next().then(function(c){
+      if(!c){$('lockErr').style.display='block';$('lockPin').value='';$('lockPin').focus();return;}
+      /* ترحيل البصمة القديمة إلى التشفير الجديد عند أول دخول ناجح */
+      var mig=(c.h.indexOf('p2$')!==0&&nvaOk())?pinHashNew(pin).then(function(h){if(c.id==='admin')cfg.admin=h;else c.u.pin=h;schedSave();}):Promise.resolve();
+      return mig.then(function(){return nvaLogin(c.id);}).then(function(){applyRole();show('home');});
+    }).catch(function(e){nvLog('login',e);}).then(function(){btn.disabled=false;});
   };
   $('lockPin').addEventListener('keydown',function(e){if(e.key==='Enter')$('lockGo').click();});
-  $('roleBtn').onclick=function(){try{sessionStorage.removeItem('uid');}catch(e){}accDraft=null;applyRole();};
+  $('roleBtn').onclick=function(){nvaLogout();accDraft=null;applyRole();};
   $('accAdd').onclick=function(){if(!accDraft)accDraft=accFromCfg();accDraft.push({id:uid(),name:'',pinNew:'',hasPin:false,views:[]});renderAcc();};
   $('accSave').onclick=saveAcc;
   $('accClear').onclick=function(){armDel(this,function(){delete cfg.admin;delete cfg.users;delete cfg.pins;accDraft=null;schedSave();applyRole();renderAcc(true);toast('أُلغيت الحماية، التطبيق مفتوح للجميع');});};
@@ -10366,14 +10449,73 @@ function writeFile(str){
   if(!fh||!fhOk)return Promise.resolve();
   return fh.createWritable().then(function(w){return w.write(str).then(function(){return w.close();});});
 }
+/* ===== V146: حماية البيانات من الكتابة المتزامنة (تبويبان/نافذتان) ونافذة التعافي ===== */
+var NVL={ro:false,rev:0,held:false,release:null,msg:'',corrupt:null,bc:null};
+/* قراءة البيانات ورقم مراجعتها في معاملة واحدة */
+function nvLoadState(){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('kv'),s=t.objectStore('kv'),a=s.get('state'),b=s.get('stateRev'),out={};
+  a.onsuccess=function(){out.str=a.result;};b.onsuccess=function(){out.rev=b.result;};t.oncomplete=function(){NVL.rev=+out.rev||0;res(out.str);};t.onerror=function(){rej(t.error);};});});}
+/* كتابة مشروطة: تُكتب البيانات فقط إن لم يحفظ مكان آخر نسخة أحدث منذ آخر قراءة/حفظ هنا */
+function nvCas(str){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('kv','readwrite'),s=t.objectStore('kv'),q=s.get('stateRev'),out='conflict';
+  q.onsuccess=function(){var cur=+q.result||0;if(cur!==NVL.rev)return;s.put(str,'state');s.put(cur+1,'stateRev');out=cur+1;};
+  t.oncomplete=function(){if(out!=='conflict')NVL.rev=out;res(out);};t.onerror=function(){rej(t.error);};t.onabort=function(){rej(t.error);};});});}
+function nvlBanner(msg,btn,fn){
+  var b=$('nvlBanner');if(!b){b=document.createElement('div');b.id='nvlBanner';b.setAttribute('role','alert');
+    b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483000;background:#8a1c1c;color:#fff;padding:10px 14px;text-align:center;line-height:1.7;box-shadow:0 2px 8px rgba(0,0,0,.3)';document.body.appendChild(b);}
+  b.innerHTML='<span>'+esc(msg)+'</span> ';if(btn){var k=document.createElement('button');k.type='button';k.className='btn gold';k.style.marginInlineStart='10px';k.textContent=btn;k.onclick=fn;b.appendChild(k);}
+}
+function nvlReadOnly(kind){
+  NVL.ro=true;pendingSave=false;clearTimeout(saveTimer);
+  var M={tab:'التطبيق مفتوح في تبويب أو نافذة أخرى، لذلك هذا التبويب للقراءة فقط ولن تُحفظ أي تعديلات فيه.',
+    moved:'انتقل العمل إلى تبويب آخر. هذا التبويب للقراءة فقط الآن، ولن تُحفظ أي تعديلات فيه.',
+    conflict:'حُفظت بيانات أحدث من تبويب أو نافذة أخرى، فأوقفتُ الحفظ هنا حتى لا أكتب فوقها. أعد التحميل لترى آخر البيانات.'};
+  NVL.msg='⚠ للقراءة فقط — لا يُحفظ شيء هنا';setState('warn',NVL.msg);
+  if(kind==='tab')nvlBanner(M.tab,'العمل من هذا التبويب',nvlTakeover);else nvlBanner(M[kind],'إعادة التحميل',function(){location.reload();});
+}
+/* قفل كاتب واحد: أول تبويب يحفظ، وأي تبويب آخر للقراءة فقط */
+function nvlInit(){
+  try{NVL.bc=new BroadcastChannel('niveen-writer');NVL.bc.onmessage=function(e){
+    if(e.data==='yield'&&NVL.held){var done=function(){NVL.held=false;nvlReadOnly('moved');if(NVL.release)NVL.release();};(loaded&&pendingSave?doSave():Promise.resolve()).then(done,done);}};}catch(e){}
+  if(!navigator.locks||!navigator.locks.request)return;
+  navigator.locks.request('niveen-writer',{ifAvailable:true},function(l){
+    if(!l){nvlReadOnly('tab');return;}
+    NVL.held=true;return new Promise(function(r){NVL.release=r;});
+  }).catch(function(){if(NVL.held){NVL.held=false;nvlReadOnly('moved');}});
+}
+function nvlTakeover(){
+  if(!navigator.locks)return location.reload();
+  nvlBanner('جارٍ نقل العمل إلى هذا التبويب…');var go=function(){location.reload();return new Promise(function(){});},t;
+  try{NVL.bc.postMessage('yield');}catch(e){}
+  /* إن لم يستجب التبويب الآخر خلال 4 ثوانٍ (مجمّد مثلًا) يُنقل القفل بالقوة */
+  t=setTimeout(function(){navigator.locks.request('niveen-writer',{steal:true},go);},4000);
+  navigator.locks.request('niveen-writer',function(){clearTimeout(t);return go();});
+}
+/* نافذة التعافي عند تلف البيانات المحفوظة: لا يُكتب فوقها شيء، ويُعرض الرجوع إلى لقطة */
+function nvRecovery(){
+  var key='state_corrupt_'+Date.now();
+  idbSet(key,NVL.corrupt).catch(function(){}).then(function(){return nvgSnaps();}).then(function(snaps){
+    snaps=snaps.slice().sort(function(a,b){return b.t-a.t;});
+    var h='<h2>البيانات المحفوظة على هذا الجهاز تالفة</h2><p>تعذّرت قراءة البيانات المحفوظة، و<b>لم يُكتب فوقها شيء</b>. الحفظ التلقائي متوقف حتى تختار ما تريد. حُفظت نسخة من البيانات التالفة كما هي.</p>'+
+      '<h3>استعادة لقطة محفوظة</h3>'+(snaps.length?'<table><thead><tr><th>اللقطة</th><th>الوقت</th><th>الحجم</th><th></th></tr></thead><tbody>'+snaps.map(function(s){return '<tr><td>'+esc(s.n)+'</td><td>'+nvgFmtT(s.t)+'</td><td>'+Math.round((s.size||0)/1024)+' ك.ب</td><td><button class="btn gold" type="button" data-nvr="restore" data-k="'+esc(s.k)+'">استعادة هذه اللقطة</button></td></tr>';}).join('')+'</tbody></table>':'<p>لا توجد لقطات محفوظة على هذا الجهاز. استخدم «استعادة كاملة (استبدال)» من آخر نسخة احتياطية لديك.</p>')+
+      '<p class="hint"><button class="btn ghost" type="button" data-nvr="dl">تنزيل البيانات التالفة كما هي</button></p>';
+    openSheet(h);
+    $('sheet').onclick=function(ev){var b=ev.target.closest&&ev.target.closest('[data-nvr]');if(!b)return;
+      if(b.dataset.nvr==='dl'){download('niveen-damaged-data-'+today()+'.json',String(NVL.corrupt),'application/json');return;}
+      if(NVL.ro){toast('هذا التبويب للقراءة فقط. استعد اللقطة من التبويب المفتوح أولًا.');return;}
+      if(!confirm('ستُستبدل البيانات التالفة بهذه اللقطة (البيانات التالفة محفوظة جانبًا). متابعة؟'))return;
+      idbGet(b.dataset.k).then(function(s){JSON.parse(s);return nvCas(s);}).then(function(r){if(r==='conflict')throw 0;location.reload();},function(){toast('تعذّرت استعادة هذه اللقطة. جرّب لقطة أخرى.');});};
+  });
+}
 function doSave(){
   clearTimeout(saveTimer);
+  if(NVL.ro){pendingSave=false;setState('warn',NVL.msg);return Promise.resolve();}
+  nvSeqBump();
   var str=exportAll();
   if(str===lastStr){pendingSave=false;setState('ok','✓ محفوظ '+hhmm());return Promise.resolve();}
-  return idbSet('state',str).then(function(){
+  return nvCas(str).then(function(r){
+    if(r==='conflict'){nvlReadOnly('conflict');return;}
     lastStr=str;pendingSave=false;saveFails=0;nvsAfterSave();nvgAfterSave(str);
     return writeFile(str).then(function(){setState('ok','✓ محفوظ '+hhmm()+(fhOk?' (+ملف)':''));},function(){fhOk=false;setState('warn','⚠ تعذّر الحفظ في الملف المربوط');fileInfo();});
-  },function(){pendingSave=true;saveFails++;var w=Math.min(60,5*saveFails);setState('warn','⚠ تعذّر الحفظ — إعادة المحاولة بعد '+w+' ث');if(saveFails===1)toast('تعذّر حفظ آخر التعديلات في المتصفح. سيعيد التطبيق المحاولة تلقائيًا؛ لا تغلق الصفحة، أو صدّر نسخة احتياطية الآن.');clearTimeout(saveTimer);saveTimer=setTimeout(doSave,w*1000);});
+  },function(e){nvLog('doSave',e);pendingSave=true;saveFails++;var w=Math.min(60,5*saveFails);setState('warn','⚠ تعذّر الحفظ — إعادة المحاولة بعد '+w+' ث');if(saveFails===1)toast('تعذّر حفظ آخر التعديلات في المتصفح. سيعيد التطبيق المحاولة تلقائيًا؛ لا تغلق الصفحة، أو صدّر نسخة احتياطية الآن.');clearTimeout(saveTimer);saveTimer=setTimeout(doSave,w*1000);});
 }
 function fileInfo(){
   var el=$('fileInfo'),b=$('fileLink');
@@ -10393,9 +10535,10 @@ function initStore(){
   /* V93: إن تأخرت قراءة التخزين (بعض متصفحات Android عند فتح الملف محليًا) تُعرض الواجهة بعد 6 ثوانٍ دون حفظ حتى تكتمل القراءة */
   setTimeout(function(){if(!loaded){nvSafe('applyRole',function(){applyRole();});nvSafe('refresh',function(){refresh();});}},6000);
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-  idbGet('state').then(function(str){
+  nvlInit();
+  nvLoadState().then(function(str){
     if(str){
-      var d=JSON.parse(str);restoreAll(d);
+      var d;try{d=JSON.parse(str);}catch(x){NVL.corrupt=str;throw x;}restoreAll(d);
       if(!formDirty){editingId=null;fillForm(blank());}
       if(orders.length)toast('تم استرجاع '+orders.length+' طلب محفوظ');
     }
@@ -10405,10 +10548,11 @@ function initStore(){
   }).then(function(){
     loaded=true;accDraft=null;nvSafe('exportAll',function(){lastStr=exportAll();});
     ['nvgInit','nvsInit','nvkAlert','applyRole','refresh','fileInfo'].forEach(function(k){nvSafe(k,function(){({nvgInit:nvgInit,nvsInit:nvsInit,nvkAlert:nvkAlert,applyRole:applyRole,refresh:refresh,fileInfo:fileInfo})[k]();});});
-    setState('ok','✓ الحفظ التلقائي مفعّل');
+    if(NVL.ro)setState('warn',NVL.msg);else setState('ok','✓ الحفظ التلقائي مفعّل');
   }).catch(function(e){
     nvSafe('initStore',function(){throw e;});
-    setState('warn','⚠ الحفظ التلقائي غير متاح هنا — افتح الملف مباشرة في المتصفح');nvSafe('applyRole',function(){applyRole();});
+    if(NVL.corrupt!=null){setState('warn','⚠ البيانات المحفوظة تالفة — الحفظ متوقف');nvRecovery();}
+    else setState('warn','⚠ الحفظ التلقائي غير متاح هنا — افتح الملف مباشرة في المتصفح');nvSafe('applyRole',function(){applyRole();});
     /* V93: حتى لو تعذّرت القراءة تُعرض الواجهة (الحفظ يبقى متوقفًا كي لا يُكتب فوق البيانات المحفوظة) */
     nvSafe('refresh',function(){refresh();});
   });
@@ -10484,7 +10628,7 @@ function init(){
         var d=JSON.parse(r.result);
         if(!d||typeof d!=='object')throw 0;
         nvgMark('استيراد نسخة احتياطية');var a=importAll(d);refresh();
-        toast('تم الاستيراد: '+a.o+' طلب، '+a.m+' خامة، '+a.b+' حصر، '+a.p+' طلب شراء');
+        toast('تم الاستيراد (دمج — أُضيف الجديد فقط ولم يُستبدل الموجود): '+a.o+' طلب، '+a.m+' خامة، '+a.b+' حصر، '+a.p+' طلب شراء');
       }catch(x){toast('الملف غير صالح. استخدم ملف نسخة احتياطية صادرًا من هذا السجل.');}
       e.target.value='';
     };
@@ -10569,7 +10713,7 @@ function nvgDiff(a,b){
   });
   return out;
 }
-function nvgWrite(){clearTimeout(NVG.wTimer);NVG.wTimer=setTimeout(function(){if(NVG.audit.length>NVG.MAX)NVG.audit=NVG.audit.slice(-NVG.MAX);idbSet('audit',NVG.audit).catch(function(){});},300);}
+function nvgWrite(){clearTimeout(NVG.wTimer);NVG.wTimer=setTimeout(function(){if(NVG.audit.length>NVG.MAX)NVG.audit=NVG.audit.slice(-NVG.MAX);idbSet('audit',NVG.audit).catch(function(e){nvLog('audit',e);});},300);}
 function nvgMark(s){NVG.src=s;NVG.srcT=Date.now();}
 function nvgAfterSave(str){
   try{
@@ -10578,7 +10722,7 @@ function nvgAfterSave(str){
     if(ch.length&&NVG.auditOk){NVG.audit=NVG.audit.concat(ch);nvgWrite();}
     else if(ch.length){NVG.pend=(NVG.pend||[]).concat(ch);}
     nvgDaily(str);
-  }catch(e){}
+  }catch(e){nvLog('nvgAfterSave',e);}
 }
 /* ---------- لقطة يومية تلقائية من بيانات الطلبات (آخر 7 أيام) ---------- */
 function idbDel(k){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=function(){res();};t.onerror=function(){rej(t.error);};});});}
@@ -10645,15 +10789,41 @@ function nvgStudioImport(S){
   }).then(function(a){try{Object.keys(S.ls||{}).forEach(function(k){if(localStorage.getItem(k)==null)localStorage.setItem(k,S.ls[k]);});}catch(e){}return a;});
 }
 /* ---------- النسخة الكاملة ---------- */
+/* V146: مرفقات الطلبات (PDF/DXF…) المحفوظة على الجهاز، لتدخل في النسخة الكاملة */
+function nvAttachAll(){
+  var ids=Object.keys(oxRefIds());
+  return Promise.all(ids.map(function(id){return idbGet('nvf:'+id).then(function(v){return v&&v.blob?oxBlobData(v.blob).then(function(u){return {id:id,name:v.name,type:v.type,data:u};}):null;}).catch(function(){return null;});}))
+    .then(function(R){return R.filter(Boolean);});
+}
 function nvgFullExport(){
   toast('جارٍ تجهيز النسخة الكاملة…');
+  nvSeqBump();
   var app=JSON.parse(exportAll());
-  return nvgStudioExport().catch(function(){return null;}).then(function(st){
-    var snaps=null;
-    var d={kind:'niveen-full-backup',v:1,t:new Date().toISOString(),app:app,audit:NVG.audit,moves:NVS.moves,studio:st};
-    download('niveen-full-backup-'+today()+'.json',JSON.stringify(d),'application/json');
-    toast('تم تصدير النسخة الكاملة'+(st?' ('+st.projects.length+' مشروع استوديو، '+st.assets.length+' ملف مجسم)':' (تعذّرت قراءة الاستوديو)'));
+  return Promise.all([nvgStudioExport().catch(function(){return null;}),nvAttachAll().catch(function(){return null;})]).then(function(x){
+    var st=x[0],files=x[1];
+    var d={kind:'niveen-full-backup',v:2,t:new Date().toISOString(),app:app,audit:NVG.audit,moves:NVS.moves,studio:st,files:files||[]};
+    var json=JSON.stringify(d);
+    download('niveen-full-backup-'+today()+'.json',json,'application/json');
+    toast('تم تصدير النسخة الكاملة ('+(json.length/1048576).toFixed(1)+' م.ب'+(st?'، '+st.projects.length+' مشروع استوديو':'، تعذّرت قراءة الاستوديو')+'، '+(files?files.length+' مرفق':'تعذّرت قراءة المرفقات')+')');
   });
+}
+/* V146: استعادة كاملة تستبدل البيانات الحالية بمحتوى النسخة تمامًا، بعد لقطة أمان */
+function nvgFullReplace(d){
+  if(NVL.ro){toast('هذا التبويب للقراءة فقط. نفّذ الاستعادة من التبويب المفتوح.');return Promise.resolve();}
+  if(!loaded){toast('لا يمكن الاستعادة قبل اكتمال تحميل البيانات.');return Promise.resolve();}
+  if(!confirm('الاستعادة الكاملة تستبدل كل البيانات الحالية (الطلبات والإعدادات والحركات والسجل) بمحتوى هذه النسخة. ستُحفظ لقطة أمان قبلها يمكنك الرجوع إليها. متابعة؟'))return Promise.resolve();
+  var app=d.app||{};
+  return nvgPutSnap('snap_pre_'+Date.now(),exportAll(),'قبل استعادة كاملة '+new Date().toLocaleString('ar')).then(function(){
+    nvgMark('استعادة كاملة (استبدال)');
+    restoreAll(Object.assign({cfg:{mfgDays:10}},app));
+    if(Array.isArray(d.audit)){NVG.audit=d.audit.slice();nvgWrite();}
+    if(Array.isArray(d.moves)){NVS.moves=d.moves.slice();nvsWrite();}
+    if(Array.isArray(d.files)&&d.files.length)oxFilesImport({files:d.files});
+    formDirty=false;editingId=null;fillForm(blank());refresh();
+    return doSave();
+  }).then(function(){return nvgStudioImport(d.studio).catch(function(){return null;});}).then(function(s){
+    toast('تمت الاستعادة الكاملة: '+orders.length+' طلب'+(s?'، '+s.p+' مشروع استوديو':'')+(d.files&&d.files.length?'، '+d.files.length+' مرفق':''));
+  },function(){toast('تعذّر حفظ لقطة الأمان، فلم تُنفَّذ الاستعادة.');});
 }
 /* دمج ما ينقص فقط من الإعدادات: لا يُستبدل أي إعداد موجود */
 function nvgMergeCfg(src){
@@ -10679,6 +10849,8 @@ function nvgFullImport(d){
     if(app.tpls&&typeof app.tpls==='object')Object.keys(app.tpls).forEach(function(k){if(!tpls[k]&&Array.isArray(app.tpls[k])){tpls[k]=app.tpls[k].slice();tn++;}});
     if(Array.isArray(d.audit)){var seen={};NVG.audit.forEach(function(e){seen[e.t+'|'+e.c+'|'+e.k+'|'+e.a]=1;});d.audit.forEach(function(e){if(e&&!seen[e.t+'|'+e.c+'|'+e.k+'|'+e.a])NVG.audit.push(e);});NVG.audit.sort(function(x,y){return x.t-y.t;});nvgWrite();}
     if(Array.isArray(d.moves))nvsMergeMoves(d.moves);
+    if(Array.isArray(d.files)&&d.files.length)oxFilesImport({files:d.files});
+    if(app.cfg&&app.cfg.noSeq){cfg.noSeq=cfg.noSeq||{};Object.keys(app.cfg.noSeq).forEach(function(y){cfg.noSeq[y]=Math.max(+cfg.noSeq[y]||0,+app.cfg.noSeq[y]||0);});}
     refresh();schedSave();
     return nvgStudioImport(d.studio).catch(function(){return null;}).then(function(s){
       toast('تمت الاستعادة: '+a.o+' طلب، '+a.m+' خامة، '+a.b+' حصر، '+a.p+' طلب شراء، '+c+' إعداد'+(tn?'، '+tn+' قالب':'')+(s?'، '+s.p+' مشروع استوديو، '+s.a+' ملف مجسم':''));
@@ -10728,7 +10900,12 @@ function nvgOpen(){
     h+='<h3>سجل التغييرات (آخر '+L.length+' من '+NVG.audit.length+')</h3>'+(L.length?'<table><thead><tr><th>الوقت</th><th>المستخدم</th><th>القسم</th><th>السجل</th><th>العملية</th><th>التفاصيل</th></tr></thead><tbody>'+
       L.map(function(e){return '<tr><td>'+nvgFmtT(e.t)+'</td><td>'+esc(e.u||'')+(e.s?'<br><small>'+esc(e.s)+'</small>':'')+'</td><td>'+esc(NVG_COLS[e.c]||e.c)+'</td><td>'+esc(e.n||e.k)+'</td><td>'+(e.a==='+'?'إضافة':e.a==='-'?'حذف':'تعديل')+'</td><td>'+(e.d||[]).map(function(x){return esc(x[0])+': '+esc(x[1]||'—')+' ← '+esc(x[2]||'—');}).join('<br>')+'</td></tr>';}).join('')+'</tbody></table>':'<p>لا توجد تغييرات مسجّلة بعد. يبدأ التسجيل من أول حفظ بعد فتح هذا الإصدار.</p>');
     h+='<p class="hint"><button class="btn ghost" type="button" data-nvg="auditcsv">تصدير السجل CSV</button></p>';
-    openSheet(h);
+    nvErrList().then(function(E){
+      E=E.slice(-100).reverse();
+      h+='<h3>سجل الأخطاء التقنية على هذا الجهاز (آخر '+E.length+')</h3>'+(E.length?'<p class="hint">أخطاء حدثت أثناء العمل وتجاوزها التطبيق. أرسلها للمطوّر إن تكرر خطأ.</p><table><thead><tr><th>الوقت</th><th>الموضع</th><th>الخطأ</th></tr></thead><tbody>'+
+        E.map(function(r){return '<tr><td>'+nvgFmtT(r.t)+'</td><td>'+esc(r.w)+'</td><td>'+esc(r.m)+(r.s?'<br><small>'+esc(r.s)+'</small>':'')+'</td></tr>';}).join('')+'</tbody></table>':'<p>لا توجد أخطاء مسجّلة.</p>');
+      openSheet(h);
+    });
   });
 }
 function nvgWire(){
@@ -10743,6 +10920,20 @@ function nvgWire(){
       nvgFullImport(d);
     };r.readAsText(f);
   };
+  /* V146: زر «استعادة كاملة (استبدال)» بجانب الاستعادة الحالية (التي تدمج فقط) */
+  if(!$('nvgReplaceBtn')){var rb=document.createElement('button');rb.className='btn ghost';rb.id='nvgReplaceBtn';rb.type='button';rb.textContent='استعادة كاملة (استبدال)';
+    rb.title='تستبدل كل البيانات الحالية بمحتوى النسخة، بعد لقطة أمان';
+    var ri=document.createElement('input');ri.type='file';ri.id='nvgReplace';ri.accept='.json,application/json';ri.hidden=true;
+    var at=$('nvgRestore');at.parentNode.insertBefore(rb,at.nextSibling);rb.parentNode.insertBefore(ri,rb.nextSibling);
+    rb.onclick=function(){ri.click();};
+    ri.onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();
+      r.onload=function(){var d=null;try{d=JSON.parse(r.result);}catch(x){}e.target.value='';
+        if(!d||typeof d!=='object'||d.nvFilesV){toast('الملف غير صالح. اختر ملف نسخة احتياطية (سريعة أو كاملة).');return;}
+        if(d.kind!=='niveen-full-backup'){d={kind:'niveen-full-backup',app:d};}
+        if(!d.app||!Array.isArray(d.app.orders)){toast('الملف لا يحتوي بيانات طلبات صالحة.');return;}
+        nvgFullReplace(d);
+      };r.readAsText(f);};
+  }
   $('nvgLog').onclick=nvgOpen;
   $('sheet').addEventListener('click',function(ev){
     var b=ev.target.closest&&ev.target.closest('[data-nvg]');if(!b)return;
@@ -10750,7 +10941,7 @@ function nvgWire(){
     if(b.dataset.nvg==='auditcsv')download('audit-log-'+today()+'.csv',csv([['الوقت','المستخدم','المصدر','القسم','السجل','العملية','التفاصيل']].concat(NVG.audit.map(function(e){return [nvgFmtT(e.t),e.u||'',e.s||'',NVG_COLS[e.c]||e.c,e.n||e.k,e.a==='+'?'إضافة':e.a==='-'?'حذف':'تعديل',(e.d||[]).map(function(x){return x[0]+': '+(x[1]||'—')+' ← '+(x[2]||'—');}).join(' | ')];}))),'text/csv');
   });
 }
-window.NVGuard={check:nvgCheck,take:nvgTake,audit:function(){return NVG.audit;},full:nvgFullExport,fullImport:nvgFullImport,studioExport:nvgStudioExport,snaps:nvgSnaps,mergeCfg:nvgMergeCfg,open:nvgOpen};
+window.NVGuard={errors:nvErrList,fullReplace:nvgFullReplace,check:nvgCheck,take:nvgTake,audit:function(){return NVG.audit;},full:nvgFullExport,fullImport:nvgFullImport,studioExport:nvgStudioExport,snaps:nvgSnaps,mergeCfg:nvgMergeCfg,open:nvgOpen};
 
 /* ================= V28 — مراحل العمل (Kanban) وتنبيهات التأخير =================
    إضافة فقط: «مرحلة العمل» قيمة محسوبة للعرض من البيانات الموجودة (الدورة المستندية cycleOf + تقدّم المراحل)،
@@ -11150,7 +11341,7 @@ function jobSetState(o,j,s,v){
 var NVS={moves:[],ok:false,prev:null,ctx:null,wT:null,MAX:20000,ord:'',mat:''};
 function nvsMark(type,ref){NVS.ctx={type:type,ref:ref||'',t:Date.now()};}
 function nvsStockMap(){var m={};materials.forEach(function(x){if(x&&x.id)m[x.id]=r3(num(x.stock));});return m;}
-function nvsWrite(){clearTimeout(NVS.wT);NVS.wT=setTimeout(function(){if(NVS.moves.length>NVS.MAX)NVS.moves=nvwhTrim(NVS.moves);idbSet('moves',NVS.moves).catch(function(){});},300);}
+function nvsWrite(){clearTimeout(NVS.wT);NVS.wT=setTimeout(function(){if(NVS.moves.length>NVS.MAX)NVS.moves=nvwhTrim(NVS.moves);idbSet('moves',NVS.moves).catch(function(e){nvLog('moves',e);});},300);}
 function nvsAdd(e){e.id=e.id||uid();e.t=e.t||Date.now();e.u=e.u!=null?e.u:((curUser&&curUser.name)||'');if(NVS.ok){NVS.moves.push(e);nvsWrite();}else (NVS.pend=NVS.pend||[]).push(e);}
 function nvsAfterSave(){
   try{
@@ -15178,7 +15369,7 @@ var NVD_MAP={
  mats:{d:'sto',c:{ordBomCard:'pln',trkCard:'pln','حصر المواد الخام':'pln','حالة الحصر':'pln'}},
  panel:{d:'pln',c:{remCard:'sto'}},
  mrp:{d:'pln pur'},
- pr:{d:'pur'},
+ pr:{d:'pur sto'},/* V148: استلام الخامات (قسم المخازن) يتم من هذه الشاشة؛ كانت تظهر فارغة له */
  xfer:{d:'sto',c:{'الأقسام الإنتاجية':'prd','موقع الطلبات الحالي':'prd',nvwRegCard:'hr'}},
  job:{d:'prd',c:{nvdrCard:'hr',nvcCard:'qa',nvqiCard:'qa',nverCard:'qa',tplCard:'pln'}}
 };
@@ -15236,7 +15427,7 @@ var WF=[
  {k:'cost',n:'حساب التكلفة',d:'pln',ap:1,go:'cost'},
  {k:'buy',n:'توفير الخامات والمشتريات',d:'pur',go:'pr'},
  {k:'recv',n:'استلام الخامات بالمخزن',d:'sto',go:'pr'},
- {k:'issue',n:'صرف المواد للإنتاج',d:'sto',go:'job'},
+ {k:'issue',n:'صرف المواد للإنتاج',d:'sto',go:'mats|mxOp_iss'},/* V148: كانت 'job' فتفتح صفحة فارغة لقسم المخازن */
  {k:'mfg',n:'تنفيذ مراحل التصنيع',d:'prd',go:'job'},
  {k:'qc',n:'فحص الجودة',d:'qa',go:'job|nvcCard'},
  {k:'papp',n:'اعتماد المنتج',d:'qa',ap:1,go:'job|nvcCard'},
@@ -15496,8 +15687,9 @@ renderAcc=(function(f){return function(){var r=f.apply(this,arguments);try{nvdAc
 saveAcc=(function(f){return function(){
   var keep={};(accDraft||[]).forEach(function(d){if(d.ops){d.views=nvdViewsOf(d.ops);keep[d.id]={role:d.role||'',ops:nvdClone(d.ops)};}});
   var U0=cfg.users,r=f.apply(this,arguments);
+  return Promise.resolve(r).then(function(){
   try{if(cfg.users!==U0){var ch=false;(cfg.users||[]).forEach(function(u){var k=keep[u.id];if(k){u.role=k.role;u.ops=k.ops;ch=true;}});if(ch){schedSave();applyRole();renderAcc(true);}}}catch(e){console.error('V86 saveAcc',e);}
-  return r;};})(saveAcc);
+  });};})(saveAcc);
 initAccess=(function(f){return function(){var r=f.apply(this,arguments);
   try{
     $('accUsers').addEventListener('change',function(e){var t=e.target;if(!t.dataset||!t.dataset.f86)return;var c=t.closest('[data-u]'),u=accDraft&&c?accDraft[+c.dataset.u]:null;if(!u)return;
@@ -15525,7 +15717,7 @@ init=(function(f){return function(){var r=f.apply(this,arguments);
       var wo=t.closest('[data-wfo]');if(wo){WFV.id=wo.dataset.wfo;wfRender();var oc=$('wfOrder');if(oc&&window.innerWidth<900)oc.scrollIntoView({block:'start'});return;}
       var wa=t.closest('[data-wfa]');if(wa){var st=wa.closest('[data-k]'),o=orderBy(WFV.id);if(!st||!o)return;var k=st.dataset.k,a=wa.dataset.wfa;
         if(a==='att'){wfAttach(o,k);return;}
-        if(a==='go'){var p2=WFK[k].go.split('|');NVD.next={v:p2[0],d:WFK[k].d,card:p2[1]||''};nav(p2[0]);return;}
+        if(a==='go'){var p2=WFK[k].go.split('|');NVD.next={v:p2[0],d:WFK[k].d,card:p2[1]||''};if(k==='issue')NVS.ord=o.id;nav(p2[0]);return;}
         wfAct(o,k,a);}
     });
     $('v-dept').addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('[data-go]'),pn=c&&c.closest('.nvd-pane');if(c&&pn&&curView==='dept')NVD.next={v:c.dataset.go,d:pn.dataset.d,card:''};},true);
@@ -16272,11 +16464,7 @@ document.addEventListener('click',function(e){
 document.addEventListener('input',function(e){var q=e.target.closest&&e.target.closest('[data-ndbpage] [data-q]');if(!q)return;var k=q.dataset.q;(NVDG.ps[k]||(NVDG.ps[k]={q:'',f:''})).q=q.value;nvdgPaint(k,false);});
 document.addEventListener('change',function(e){var s=e.target.closest&&e.target.closest('[data-ndbpage] [data-f]');if(!s)return;var k=s.dataset.f;(NVDG.ps[k]||(NVDG.ps[k]={q:'',f:''})).f=s.value;nvdgPaint(k,false);});
 /* أي ورقة تُفتح من صفحة قسم (تفاصيل الطلب، طباعة تقرير): مدخل واحد في السجل؛ الرجوع يغلقها، وإغلاقها بزرها يزيل مدخلها */
-(function(){return;/* V91: النوافذ تُدار من نظام الرجوع الموحد */var w=$('sheetWrap');if(!w||!window.MutationObserver)return;
-  new MutationObserver(function(){var op=nvdgSheetOpen();
-    if(op&&!NVDG.sheet&&curView==='dash'&&NVDG.k){NVDG.sheet=1;try{history.pushState({nvdash:NVDG.k,nvdSheet:1},'');}catch(e){}}
-    else if(!op&&NVDG.sheet){NVDG.sheet=0;if(curView==='dash'&&(history.state||{}).nvdSheet){try{history.back();}catch(e){}}}
-  }).observe(w,{attributes:true,attributeFilter:['style']});})();
+/* V147: حُذف هنا كود معطّل منذ V91 (كان يبدأ بـ return فلا يُنفَّذ). النوافذ تُدار من نظام الرجوع الموحد */
 window.NV90={state:function(){return {k:NVDG.k,hs:history.state,len:history.length,ps:JSON.parse(JSON.stringify(NVDG.ps)),out:NVDG.out};},
   stats:function(k){return nvdgStats(k);},data:function(){var X=nvxData();return {today:X.today.length,late:X.late.length,mats:X.mats.length,noBom:X.noBom.length,inter:X.inter.length,dep:X.dep.filter(function(d){return d.stop||d.late;}).length};},
   go:function(k){nvdgGo(k);},keys:NVDG_P.map(function(p){return p.k;})};
@@ -16313,14 +16501,17 @@ function nvhOvSync(){
   if(!NVH.ready)return;
   var now={};nvhOpenOv().forEach(function(o){now[o.id]=1;});
   Object.keys(now).forEach(function(id){if(!NVH.ovOpen[id]&&!NVH.closing){var c=nvhSt(),s={};for(var k in c)if(k!=='y'&&k!=='d')s[k]=c[k];s.ov=id;history.pushState(s,'');}});
-  Object.keys(NVH.ovOpen).forEach(function(id){if(!now[id]&&!NVH.closing&&nvhSt().ov===id){NVH.silent++;history.back();}});
+  /* V148: الرجوع إلى الرئيسية (history.go) جارٍ ويُسقط مدخل النافذة معه؛ رجوع إضافي هنا كان يخرج من التطبيق */
+  Object.keys(NVH.ovOpen).forEach(function(id){if(!now[id]&&!NVH.closing&&!NVH.fixRoot&&nvhSt().ov===id){NVH.silent++;history.back();}});
   NVH.ovOpen=now;
 }
 /* ---------- تسجيل الأقسام ---------- */
 function nvhEntry(v){var s={nv:v};if(v==='dept')s.dp=NVD.dept;if(NVD.cur&&NVD.cur.v===v)s.fc={v:NVD.cur.v,d:NVD.cur.d,card:NVD.cur.card||'',full:!!NVD.cur.full};return s;}
 show=(function(f){return function(v){
   var prev=curView,y=window.scrollY,c=nvhSt();
-  var r=f.apply(this,arguments);
+  /* V148: أثناء الانتقال إلى الرئيسية تُغلق النوافذ المفتوحة؛ نمنع رجوعها الإضافي لأن القفز إلى الجذر يُسقطها (كان يخرج من التطبيق) */
+  var hm=v==='home'&&prev!=='home'&&NVH.ready&&!NVH.restoring&&(c.d||0)>0&&!NVH.fixRoot;if(hm)NVH.fixRoot='home';
+  var r;try{r=f.apply(this,arguments);}finally{if(hm&&curView!=='home')NVH.fixRoot=null;}
   if(!NVH.ready||NVH.restoring||curView!==v||prev===v)return r;
   try{
     var staleOv=c.ov&&!NVH.ovOpen[c.ov];
@@ -20621,11 +20812,65 @@ function nv144Disc(o){
         '<div style="flex:1;min-width:0">التاريخ<span style="'+ln+'"></span></div>'+
       '</div></div></div>';
 }
+/* V145: طباعة ملف مراجعة النطاق على Android + أساس محرك الطباعة الموحد.
+   (1) printWhenReady: منع تكرار طباعة نفس الورقة خلال 4 ثوانٍ (فتح تقرير جديد يلغي المنع)، انتظار تجهيز الصور، التقاط الأخطاء، سجل تشخيص window.NVPRINT_LOG.
+   (2) nvPrint(html,{title,landscape,auto}): دالة موحدة فوق openSheet + printWhenReady (للتعميم لاحقًا).
+   (3) printScope: نسخة الطباعة فقط تُخفّف: صور PNG الكبيرة (المجسم) والصور الأعرض من 1400px تتحول إلى JPEG بخلفية بيضاء،
+       وظلال الصور تُلغى عند الطباعة فقط، واسم ملف PDF «مراجعة-نطاق-رقم الطلب». بيانات الطلب والصور المحفوظة لا تتغير. */
+var NV145={busy:0,pending:null,title:'',old:null,log:[]};window.NVPRINT_LOG=NV145.log;
+function nv145Log(m){NV145.log.push(new Date().toISOString().slice(11,19)+' '+m);if(NV145.log.length>60)NV145.log.shift();}
+printWhenReady=function(){
+  var now=Date.now();
+  if(NV145.busy&&now-NV145.busy<4000){nv145Log('skip duplicate');return;}
+  NV145.busy=now;nv145Log('print requested');
+  (NV145.pending||Promise.resolve()).then(function(){
+    var imgs=[].slice.call(document.querySelectorAll('#sheet img'));
+    var p=Promise.all(imgs.map(function(im){return im.decode?im.decode().catch(function(){}):Promise.resolve();}));
+    var t=new Promise(function(r){setTimeout(r,6000);});
+    return Promise.race([p,t]);
+  }).then(function(){setTimeout(function(){
+    if(NV145.title){if(NV145.old==null)NV145.old=document.title;document.title=NV145.title;}
+    try{nv145Log('window.print');window.print();}
+    catch(e){nv145Log('error '+e);try{toast('تعذّر فتح الطباعة: '+(e&&e.message||e));}catch(x){}}
+  },250);});
+};
+var nv145Open0=openSheet;
+function nv145Title(){if(NV145.old!=null){document.title=NV145.old;NV145.old=null;}}
+window.addEventListener('afterprint',nv145Title);
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#closeSheet'))nv145Title();},true);
+openSheet=function(h){nv145Title();var s=document.getElementById('sheet');if(s)s.classList.remove('nv145-sc');NV145.title='';NV145.pending=null;NV145.busy=0;return nv145Open0.apply(this,arguments);};
+function nvPrint(html,o){o=o||{};openSheet((o.landscape?'<style>@page{size:A4 landscape;margin:10mm}</style>':'')+html);NV145.title=o.title||'';if(o.auto)printWhenReady();}
+function nv145Lighten(sh){
+  var MAX=1400,st={n:0,before:0,after:0};
+  var imgs=[].slice.call(sh.querySelectorAll('img')).filter(function(i){var s=i.getAttribute('src')||'';return /^data:image\//.test(s)||/^blob:/.test(s);});
+  return Promise.all(imgs.map(function(im){return new Promise(function(res){
+    var src=im.getAttribute('src'),I=new Image();
+    I.onload=function(){try{
+      var w=I.naturalWidth,h=I.naturalHeight;if(!w||!h){res();return;}
+      var png=/^data:image\/png/.test(src)&&src.length>60000,big=w>MAX;
+      if(!png&&!big){res();return;}
+      var k=Math.min(1,MAX/w),cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+      var c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.drawImage(I,0,0,cv.width,cv.height);
+      var out=cv.toDataURL('image/jpeg',0.85);
+      if(out.length<src.length){st.n++;st.before+=src.length;st.after+=out.length;im.setAttribute('src',out);}
+    }catch(e){nv145Log('lighten skip '+e);}res();};
+    I.onerror=function(){res();};I.src=src;});})).then(function(){return st;});
+}
+var nv145Scope0=printScope;
+printScope=function(o,opt){
+  var r=nv145Scope0.apply(this,arguments),sh=document.getElementById('sheet');
+  if(sh){sh.classList.add('nv145-sc');NV145.title='مراجعة-نطاق-'+(o&&o.orderNo||'');
+    var kb=Math.round(sh.innerHTML.length/1024);
+    NV145.pending=nv145Lighten(sh).then(function(st){nv145Log('scope '+kb+'KB, images '+st.n+': '+Math.round(st.before/1024)+'KB -> '+Math.round(st.after/1024)+'KB');NV145.pending=null;});}
+  return r;
+};
 
 init();
 })();
 
 
+
+;/* ===== [2/43] <script id="nv-core"> ===== */
 
 /* ================= NIVEEN Studio — nv-core: الأحداث، الإعدادات، الوحدات، التخزين، السجل ================= */
 (function(){
@@ -20745,6 +20990,8 @@ NV.History={
 })();
 
 
+
+;/* ===== [3/43] <script id="nv-furniture"> ===== */
 
 /* ================= NVM: مولّد الأثاث البارامتري (سم) — قطع، مجموعات متحركة، إكسسوارات ================= */
 var NVM=(function(){
@@ -21099,6 +21346,8 @@ window.NV=window.NV||{};window.NV.Furniture=NVM;
 
 
 
+;/* ===== [4/43] <script id="nv-mfgx"> ===== */
+
 /* ================= NIVEEN Studio — nv-mfgx: قوالب تصنيع للمصممين الجدد (V24) =================
    تُسجَّل في NVM (نفس مسار قطع التصنيع: القطع المقصوصة، قائمة القطع، الإكسسوار، التكلفة، القص، CNC):
    طاولة / سفرة، كرسي، بوف / دكة، باب داخلي، ستارة. كل القيم بالسنتيمتر.
@@ -21287,6 +21536,8 @@ N.register('curtain',{name:'ستارة',
 })();
 
 
+
+;/* ===== [5/43] <script id="nv-cab"> ===== */
 
 /* ================= NIVEEN Studio — nv-cab: التصميم الحر للخزائن والدواليب (V13) =================
    نموذج بيانات مستقل عن العرض، كل المقاسات بالملليمتر:
@@ -21828,6 +22079,8 @@ if(root){root.NV=root.NV||{};root.NV.CAB=CAB;}
 
 
 
+;/* ===== [6/43] <script id="nv-gv"> ===== */
+
 /* ================= NIVEEN Studio — nv-gv: إصدار المولّد (V54) =================
    كل تصميم يُنشأ من الآن يحمل gv:2 فيُولَّد بالإصلاحات الأربعة (البوف، القاعدة الوسطى، الظهر الداخلي، مقبض باب المرآة).
    التصاميم المحفوظة قبل ذلك (بلا gv) تُولَّد بالحساب القديم نفسه فلا تتغير قطعها ولا حصرها ولا ملصقاتها.
@@ -21847,6 +22100,8 @@ function fixable(sp){if(!sp||sp.gv>=GV)return false;var k=sp.kind;
 NV.GV={V:GV,mark:mark,fixable:fixable};
 })();
 
+
+;/* ===== [7/43] <script id="nv-div"> ===== */
 
 /* ================= NIVEEN Studio — nv-div: محرك التقسيم الهندسي الموحد (V68 — المرحلة 2) =================
    طبقة واحدة فوق NV.CAB (لا محرك ثانٍ): كل صنف أثاث يُعرَّف بملف تعريف يقول ما الجزء القابل للتقسيم فيه
@@ -22037,6 +22292,8 @@ if(root){root.NV=root.NV||{};root.NV.DIV=DIV;}
 
 
 
+;/* ===== [8/43] <script id="nv-xp"> ===== */
+
 /* ================= NIVEEN Studio — nv-xp: لوح مشكّل من رسم 2D (V72 — المرحلة 6) =================
    نوع تصنيع جديد في نفس مسار القطع (NVM.register): لوح واحد بشكل حر (محيط + فتحات) وسُمك.
    - المجسم 3D من نفس محيط الرسم (بثق)، وقائمة القطع والتكلفة وتوزيع القص بالمستطيل المحيط (المقاس الذي يُقطع منه اللوح).
@@ -22067,6 +22324,8 @@ N.register('xpanel',{name:'لوح مشكّل من رسم',
 })();
 
 
+
+;/* ===== [9/43] <script id="nv-room"> ===== */
 
 /* ================= NIVEEN Studio — nv-room: استوديو الغرف (V15) =================
    نموذج الغرفة بلا Three.js (يُختبر في Node)، كل المقاسات بالملليمتر، المسقط في (x يمين، z للأمام):
@@ -22245,6 +22504,8 @@ if(root){root.NV=root.NV||{};root.NV.ROOM=ROOM;}
 })(typeof window!=='undefined'?window:null);
 
 
+
+;/* ===== [10/43] <script id="nv-geo3d"> ===== */
 
 /* ================= NIVEEN Studio — nv-geo3d: هندسة ثلاثية الأبعاد مستقلة عن Three.js (قابلة للاختبار رقميًا) ================= */
 (function(root){
@@ -22608,6 +22869,8 @@ if(typeof module!=='undefined')module.exports=G3;
 
 
 
+;/* ===== [11/43] <script id="nv-mat"> ===== */
+
 /* ================= NIVEEN Studio — nv-mat: حسابات الخامات والإضاءة (بدون Three.js) =================
    - حرارة اللون (كلفن) ← RGB  [تقريب Tanner Helland المعروف، 1000–40000K]
    - اللومن ← كانديلا (مصباح نقطي: lm/4π، كشاف: lm/زاوية الصلبة للمخروط)
@@ -22732,6 +22995,8 @@ if(root&&root.NV)root.NV.MAT=M;
 
 
 
+;/* ===== [12/43] <script id="nv-mfg"> ===== */
+
 /* ================= NIVEEN Studio — nv-mfg: محرك التصنيع (V9) =================
    يحوّل ناتج المولّد البارامتري (NVM.gen) إلى قطع تصنيع:
    - ترقيم ثابت لكل قطعة، ومحاور اللوح (طول/عرض/سُمك) ووجهاه A/B وأضلاعه الأربعة.
@@ -22810,7 +23075,7 @@ F.build=function(res,spec,R,opt){
     pt.cutL=R2(f.L-du);pt.cutW=R2(f.W-dv);
   });
   var mate=0;
-  function op(pt,o){o.face=o.face;pt.ops.push(o);return o;}
+  function op(pt,o){pt.ops.push(o);return o;}
   /* ثقب على وجه أو ضلع عند نقطة في إحداثيات القطعة (مم) */
   function hole(pt,type,axis,sign,P,d,depth,ex){
     var f=pt.f,q=toPart(f,P),face=faceOf(f,axis,sign),o={type:type,face:face,d:d,depth:depth,P:P.slice()};
@@ -23061,6 +23326,8 @@ if(root&&root.NV)root.NV.MFG=F;
 
 
 
+;/* ===== [13/43] <script id="nv-cost"> ===== */
+
 /* ================= NIVEEN Studio — nv-cost: التكلفة وقائمة المواد (V10) =================
    المبدأ: لا أسعار من الاستوديو إطلاقًا. كل سعر يأتي من دليل خامات التطبيق عبر ربط صريح يحدده المستخدم،
    وكل أجر تشغيل يُدخله المستخدم. البند غير المربوط أو بلا سعر أو بوحدة غير متوافقة يظهر «غير مسعّر»
@@ -23176,6 +23443,8 @@ if(root&&root.NV)root.NV.COST=C;
 
 
 
+;/* ===== [14/43] <script id="nv-nest"> ===== */
+
 /* ================= NIVEEN Studio — nv-nest: توزيع القطع على الألواح (V11) =================
    - وضع «مقصلي» (guillotine) لمنشار الألواح: كل قطع مستقيم من حافة لحافة — يُتحقق منه بعد التوزيع.
    - وضع «حر» (MaxRects) لماكينات CNC.
@@ -23256,7 +23525,8 @@ N.nest=function(parts,sheet,o){
   var best=null,tries=0;
   sortFns().forEach(function(sf){
     var it=items.slice().sort(sf);
-    var runs=mode==='free'?[maxrects(it,BW,BH)]:['slas','llas','minas','maxas'].reduce(function(a,r){['baf','bssf','blsf'].forEach(function(f){a.push(guillotine(it,BW,BH,r,f));});return a;},[]);
+    /* V148: الوضع الحر يجرب أيضًا ترتيبات المقصلي (كل ترتيب مقصلي صالح للقص الحر)؛ كان MaxRects وحده يضع 11 قطعة 60×40 بدل 12 فيضيف لوحًا كاملًا. فوق 400 قطعة يبقى MaxRects وحده حفاظًا على السرعة */
+    var runs=mode==='free'&&it.length>400?[maxrects(it,BW,BH)]:['slas','llas','minas','maxas'].reduce(function(a,r){['baf','bssf','blsf'].forEach(function(f){a.push(guillotine(it,BW,BH,r,f));});return a;},mode==='free'?[maxrects(it,BW,BH)]:[]);
     runs.forEach(function(sh){tries++;
       var n=sh.length,last=n?sh[n-1].pl.reduce(function(a,q){return a+q.w*q.h;},0):0,key=[n,-last];
       if(!best||key[0]<best.key[0]||(key[0]===best.key[0]&&key[1]>best.key[1]))best={key:key,sh:sh};});
@@ -23307,6 +23577,8 @@ if(root&&root.NV)root.NV.NEST=N;
 })(typeof window!=='undefined'?window:null);
 
 
+
+;/* ===== [15/43] <script id="nv-shop"> ===== */
 
 /* ================= NIVEEN Studio — nv-shop: الرسومات الفنية PDF متعددة الصفحات (V11) =================
    كاتب PDF متجهي (خطوط، مستطيلات، دوائر، نصوص) + مُركِّبات صفحات: غلاف، رسومات القطعة (واجهة/قطاع بمقياس قياسي)،
@@ -23437,6 +23709,8 @@ if(root&&root.NV)root.NV.SHOP=S;
 })(typeof window!=='undefined'?window:null);
 
 
+
+;/* ===== [16/43] <script id="nv-qr"> ===== */
 
 /* ================= NIVEEN Studio — nv-qr: مولّد رموز QR (V12) =================
    تنفيذ كامل لمعيار ISO/IEC 18004 في وضع البايت (UTF-8): الإصدارات 1–40، مستويات التصحيح L/M/Q/H،
@@ -23613,6 +23887,8 @@ if(root){root.NV=root.NV||{};root.NV.QR=Q;}
 
 
 
+;/* ===== [17/43] <script id="nv-prod"> ===== */
+
 /* ================= NIVEEN Studio — nv-prod: الإصدارات ومتابعة الإنتاج (V12) =================
    منطق صافٍ بلا Three.js (يُختبر في Node):
    - قطع التصنيع من مشهد محفوظ (إصدار) دون تحميله في المحرك: نفس ترقيم E.mfgParts ونفس قواعد التخريم المحفوظة في الإصدار.
@@ -23748,6 +24024,8 @@ if(root){root.NV=root.NV||{};root.NV.PROD=PR;}
 })(typeof window!=='undefined'?window:null);
 
 
+
+;/* ===== [18/43] <script id="nv-engine3d"> ===== */
 
 /* ================= NIVEEN Studio — nv-engine3d: المشهد، الكاميرات، 3D/2D/Split، التحديد، القياس، المشاريع ================= */
 (function(){
@@ -25433,7 +25711,6 @@ NV.on('settings',function(k){
   else if(k==='shadows')applyShadows();
   else if(k==='grid'||k==='gridStep'||k==='axes')applyGrid();
   else if(k==='snap'||k==='snapMove'||k==='snapRot')applySnap();
-  else if(k==='quality')applyQuality();
   else if(k==='units')req();
 });
 
@@ -25828,6 +26105,8 @@ function setup(){
 })();
 
 
+
+;/* ===== [19/43] <script id="nv-cad"> ===== */
 
 /* ================= NIVEEN Studio — nv-cad: محرر الرسم الهندسي 2D (الكيانات، الأدوات، الالتقاط، اللمس) ================= */
 (function(){
@@ -26946,6 +27225,8 @@ CAD.T=T;
 
 
 
+;/* ===== [20/43] <script id="nv-cad-gen"> ===== */
+
 /* ================= NIVEEN Studio — nv-cad-gen: رسومات الأثاث 2D (واجهة، قطاع، مطبخ، غرفة) ================= */
 (function(){
 'use strict';
@@ -27179,6 +27460,8 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 })();
 
 
+
+;/* ===== [21/43] <script id="nv-cad-io"> ===== */
 
 /* ================= NIVEEN Studio — nv-cad-io: تصدير SVG وPDF وDXF واستيراد DXF ================= */
 (function(){
@@ -27474,6 +27757,8 @@ CAD.io={toSVG:toSVG,toPDF:toPDF,toDXF:toDXF,parseDXF:parseDXF,flat:flat,colOf:co
 
 
 
+;/* ===== [22/43] <script id="nv-vec"> ===== */
+
 /* ================= NIVEEN Studio — nv-vec: Vector Studio (V36) =================
    فوق بيانات الرسم 2D نفسها (CAD): التعبئة والتدرج والشفافية والحدود، دمج/طرح/تقاطع الأشكال المغلقة،
    استيراد SVG، ومولد زخارف هندسية. كل الأشكال تبقى كيانات CAD عادية فتُصدَّر DXF/SVG/PDF وتُستخدم في التصنيع.
@@ -27730,6 +28015,8 @@ function ornDlg(){
 NV.VEC={ornFill:ornFill,clip:clip,boolN:boolN,ringsOf:ringsOfE,hatch:hatchDlg,refImg:refImg,refImgSrc:refImgSrc,bool:boolOp,style:styleDlg,svgImport:svgImport,svgDlg:svgDlg,ornament:ornament,ornDlg:ornDlg,polyOf:polyOf,area:area};
 })();
 
+
+;/* ===== [23/43] <script id="nv-ui"> ===== */
 
 /* ================= NIVEEN Studio — nv-ui: القوائم، الأدوات، اللوحات، سطر الأوامر، الحالة ================= */
 (function(){
@@ -29862,6 +30149,8 @@ window.NVS={
 
 
 
+;/* ===== [24/43] <script id="nv-fe"> ===== */
+
 /* ================= NIVEEN Studio — nv-fe: محرر الأثاث 2D (V13) =================
    يحرر مواصفات قطعة «تصميم حر» (NV.CAB) المحددة في المشهد. مصدر البيانات واحد: spec القطعة في المشهد.
    كل تعديل = E.setSpec(...) → يُعاد بناء المجسم 3D والقطع وقائمة القطع، ويُسجَّل في سجل التراجع والحفظ.
@@ -30380,6 +30669,8 @@ NV.FE={open:open,close:close,isOpen:function(){return st.open;},state:function()
 
 
 
+;/* ===== [25/43] <script id="nv-roomui"> ===== */
+
 /* ================= NIVEEN Studio — nv-roomui: واجهة استوديو الغرف (V15) =================
    تبويب «الغرفة» في اللوحة الجانبية + حوارات الإنشاء والاستيراد والمكتبة والتحديث والصور، ولوحة التجول.
    كل البيانات في المشهد عبر المحرك: الغرفة كائن kind='room'، والأثاث قطع تصنيع حقيقية (مرتبطة بأصلها أو من المكتبة). */
@@ -30659,6 +30950,8 @@ NV.RUI={panel:panel,bind:bind,newRoom:newRoom,importDlg:importDlg,libDlg:libDlg,
 })();
 
 
+
+;/* ===== [26/43] <script id="nv-lib"> ===== */
 
 /* ================= NIVEEN Studio — nv-lib: المكتبات العامة (V16) =================
    مكتبات مشتركة بين كل مشاريع التصميم على هذا الجهاز (IndexedDB «niveen-studio» → meta «glib»):
@@ -30951,6 +31244,8 @@ NV.LIB=LIB;
 })();
 
 
+
+;/* ===== [27/43] <script id="nv-libui"> ===== */
 
 /* ================= NIVEEN Studio — nv-libui: واجهة المكتبات العامة (V16) =================
    نافذة واحدة بثلاثة أقسام: الخامات · الإكسسوارات · الأثاث. كل البيانات من NV.LIB، والتطبيق على التصميم عبر المحرك فقط. */
@@ -31263,6 +31558,8 @@ NV.on('glib',function(){var r=root();if(r&&st.view==='list')draw();});
 
 
 
+;/* ===== [28/43] <script id="nv-bom"> ===== */
+
 /* ================= NIVEEN Studio — nv-bom: قائمة القطع وجدول المواد (V17) =================
    يبني من ناتج المولّد (NVM.gen) ومحرك التصنيع (NV.MFG.build) جدولًا لكل قطعة:
    الاسم، الطول، العرض، السمك، الكمية، الخامة، اللون، التعريق، الشريط لكل ضلع، الثقوب، بيانات المفصلات والمجاري وأبواب السحاب.
@@ -31453,6 +31750,8 @@ if(typeof module!=='undefined')module.exports=B;
 
 
 
+;/* ===== [29/43] <script id="nv-bomui"> ===== */
+
 /* ================= NIVEEN Studio — nv-bomui: نافذة قائمة القطع وجدول المواد (V17) ================= */
 (function(){
 'use strict';
@@ -31635,6 +31934,8 @@ NV.on('scene',function(){if(root()&&st.view==='list')draw();});
 
 
 
+;/* ===== [30/43] <script id="nv-cnc"> ===== */
+
 /* ================= NIVEEN Studio — nv-cnc: تجهيز ملفات التصنيع (V18) =================
    يحوّل قطع التصنيع (NV.MFG.build) وتوزيع القص (NV.NEST) إلى ملفات يقرأها برنامج الـ CAM أو الورشة:
    - SVG لكل قطعة (الوجه A والوجه B) بالمليمتر: المحيط، الشريط، الثقوب على الوجه، والثقوب الأفقية في الحواف.
@@ -31785,6 +32086,8 @@ if(typeof module!=='undefined')module.exports=C;
 
 
 
+;/* ===== [31/43] <script id="nv-cncui"> ===== */
+
 /* ================= NIVEEN Studio — nv-cncui: نافذة حزمة ملفات التصنيع (V18) ================= */
 (function(){
 'use strict';
@@ -31881,6 +32184,8 @@ NV.CUI={open:open,quick:quick,collect:collect,build:build,exportPkg:exportPkg,st
 })();
 
 
+
+;/* ===== [32/43] <script id="nv-flow"> ===== */
 
 /* ================= NIVEEN Studio — nv-flow: مراجعة النطاق ← الاستوديو، الحالات والاعتماد (V19) =================
    - مشروع تصميم مستقل لكل بند معتمد في «مراجعة النطاق» (طلب + مفتاح البند)، دون تكرار عند الضغط أكثر من مرة.
@@ -32050,6 +32355,8 @@ window.NVS.orderView=function(oid){return waitReady().then(function(){return ord
 
 
 
+;/* ===== [33/43] <script id="nv-eng"> ===== */
+
 /* ================= NIVEEN Studio — nv-eng: المعايير الهندسية (V35) =================
    فحص هندسي للقطع المولدة في قائمة القطع (E.bom) بقيم افتراضية قابلة للتعديل (NV.S.eng).
    تنبيه فقط: لا يمنع ولا يغيّر أي مقاس أو حساب. يُضاف إلى «فحص ما قبل الاعتماد» (NV.FLOW.mfgCheck) وإلى نافذة «الفحص الهندسي».
@@ -32121,6 +32428,8 @@ hook();
 NV.ENG={check:check,dialog:dialog,rules:R,DEF:DEF,kind:kind};
 })();
 
+
+;/* ===== [34/43] <script id="nv-clash"> ===== */
 
 /* ================= NIVEEN Studio — nv-clash: كشف التداخل داخل القطعة (V37) =================
    يقارن كل قطعتين في ناتج المولّد (NVM.gen / NV.CAB.gen) في الأبعاد الثلاثة؛ إذا تداخلتا في المحاور الثلاثة
@@ -32194,6 +32503,8 @@ hook();
 NV.CLASH={find:find,warns:warnsOf,check:check,dialog:dialog,TOL:TOL};
 })();
 
+
+;/* ===== [35/43] <script id="nv-p2r"> ===== */
 
 /* ================= NIVEEN Studio — nv-p2r: غرفة 3D من مخطط النطاق (V39) =================
    يقرأ مخطط توزيع الأصناف في «مراجعة النطاق» (NVBridge.planOf) ويبني منه مشروعًا عامًا للطلب:
@@ -32276,6 +32587,8 @@ window.NVS=window.NVS||{};window.NVS.planRoom=function(oid){return run(oid);};
 NV.P2R={ops:ops,at:at,planOf:planOf,build:build,run:run,TAG:TAG};
 })();
 
+
+;/* ===== [36/43] <script id="nv-des"> ===== */
 
 /* ================= NIVEEN Studio — nv-des: مصممو الأثاث (V20) =================
    مصمم متخصص لكل صنف — للعرض واختيار الشكل (ليست قطع تصنيع؛ قطع التصنيع في «التصميم الحر» والقوالب).
@@ -32783,6 +33096,8 @@ NV.DES={presetsOf:presetsOf,applyPreset:applyPreset,ltPos:ltPos,scopeKind:scopeK
 
 
 
+;/* ===== [37/43] <script id="nv-mlib"> ===== */
+
 /* ================= NIVEEN Studio — nv-mlib: مكتبة المجسمات NIVEEN 3D (V21) =================
    المصادر الثلاثة فقط (لا سحب تلقائي لمحتوى أي موقع):
    1) NIVEEN — نماذج مصممي الأثاث (تُولَّد هندسيًا، ملك NIVEEN).
@@ -33085,6 +33400,8 @@ NV.MLIB={CATS:CATS,CATN:CATN,LIC:LIC,UNIT:UNIT,CONV:CONV,NOPE:NOPE,HELP:HELP,glb
 
 
 
+;/* ===== [38/43] <script id="nv-mlibui"> ===== */
+
 /* ================= NIVEEN Studio — nv-mlibui: واجهة مكتبة المجسمات NIVEEN 3D (V21) ================= */
 (function(){
 'use strict';
@@ -33319,6 +33636,8 @@ NV.MUI={fitItem:fitItem,linkedItem:linkedItem,open:open,openFor:openFor,guessCat
 
 
 
+;/* ===== [39/43] <script id="nv-plight"> ===== */
+
 /* ================= NIVEEN Studio — nv-plight: إضاءة مرتبطة بالقطع (V23) =================
    كل ضوء مرتبط بقطعة (att.id) وموضع من 12 موضعًا؛ يُحسب مكانه من الصندوق المحلي للقطعة (بإحداثياتها هي)
    فيتبعها عند التحريك والتدوير وتغيير المقاس. الأنواع: شريط LED ظاهر، إضاءة مخفية (بروفايل)، سبوت، مصباح.
@@ -33427,6 +33746,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=PL;
 })(typeof window!=='undefined'?window:null);
 
 
+
+;/* ===== [40/43] <script id="nv-sel"> ===== */
 
 /* ================= NIVEEN Studio — nv-sel: اختيارات العميل إلى الطلب (V25) =================
    يجمع من المشروع المرتبط بطلب (أو ببند في الطلب) ملخصًا مقروءًا لكل ما اختاره العميل:
@@ -33564,6 +33885,8 @@ NV.SEL={collect:collect,capture:capture,send:send,stored:stored,open:open};
 
 
 
+;/* ===== [41/43] <script id="nv-secs"> ===== */
+
 /* ================= NIVEEN Studio — nv-secs: الأقسام الستة (V26) =================
    شريط أقسام ثابت أعلى الاستوديو (يتحول إلى شريط أيقونات قابل للتمرير على الهاتف) + لوحة «القسم» في الجانب.
    كل قسم يجمع أدواته الموجودة أصلًا (نفس الأوامر data-cmd ونفس التبويبات data-tab) مع حالة حية من المشروع:
@@ -33651,6 +33974,8 @@ NV.SECS={html:html,go:go,cur:function(){return cur;},list:function(){return S.ma
 
 
 
+;/* ===== [42/43] <script> ===== */
+
 /* V82: أيقونات المؤشرات وعناوين خلايا الجداول في لوحة المتابعة (عرض فقط) */
 var V82_KI={"dash": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M8 8v32h32\"/><path d=\"M8 14h4M8 20h3M8 26h4M8 32h3\"/><rect x=\"17\" y=\"26\" width=\"5\" height=\"10\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/><path d=\"M26 36V20M34 36V12\"/></g></svg>", "form": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M10 6h18l8 8v28H10z\"/><path d=\"M28 6v8h8\"/><path d=\"M15 22h12M15 28h8\"/><path d=\"M30 42l10-14 4 3-10 14-5 1z\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "list": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M8 6h32v36H8z\"/><path d=\"M8 18h32M8 30h32\"/><path d=\"M21 12h6M21 36h6\"/><rect x=\"5\" y=\"20\" width=\"38\" height=\"8\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "scope": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M6 12h36v7H6z\"/><path d=\"M10 19v20l5-4V19M30 19v16l5 4V19\"/><path d=\"M14 12v3M20 12v4M26 12v3M32 12v4\"/><rect x=\"28\" y=\"9\" width=\"9\" height=\"13\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "cost": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M24 4v6\"/><path d=\"M14 18l10-8 10 8v24H14z\"/><circle cx=\"24\" cy=\"18\" r=\"2.5\"/><path d=\"M19 28h10M19 34h7\"/><rect x=\"21\" y=\"2\" width=\"6\" height=\"4\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "cycle": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M20 6h8v10h-8z\"/><path d=\"M14 16h20v8H14z\"/><path d=\"M6 32h36v10H6z\"/><path d=\"M12 37h14\"/><rect x=\"16\" y=\"24\" width=\"16\" height=\"4\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "mats": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M6 30h30v10H6zM10 20h30v10H10zM6 10h30v10H6z\"/><path d=\"M36 30a5 5 0 0 1 0 10\"/><rect x=\"10\" y=\"13\" width=\"10\" height=\"4\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "panel": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M5 9h38v30H5z\"/><path d=\"M22 9v30M22 22h21M33 22v17M5 27h17\"/><rect x=\"7\" y=\"11\" width=\"13\" height=\"14\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "mrp": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M6 14h36v28H6z\"/><path d=\"M6 14l5-7h26l5 7\"/><path d=\"M15 14v28M33 14v28\"/><rect x=\"16\" y=\"30\" width=\"16\" height=\"11\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "pr": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M10 4l4 2v30h28\"/><circle cx=\"17\" cy=\"40\" r=\"3.5\"/><path d=\"M18 14h16v16H18z\"/><path d=\"M26 14v6\"/><rect x=\"18\" y=\"20\" width=\"16\" height=\"10\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "xfer": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M4 30h14M7 30v10M15 30v10M30 30h14M33 30v10M41 30v10\"/><path d=\"M11 24V12h24v10\"/><path d=\"M31 18l4 5 4-5\"/><rect x=\"5\" y=\"25\" width=\"12\" height=\"5\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "job": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M4 34L34 8l8 8-30 26z\"/><path d=\"M10 34l2 2M14 30l2 2M18 27l2 2M22 23l2 2M26 20l2 2\"/><rect x=\"34\" y=\"4\" width=\"10\" height=\"12\" transform=\"rotate(45 39 10)\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "cat": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M22 42L10 10l7-3 12 32\"/><path d=\"M22 42l4-34 8 1-5 33\"/><path d=\"M22 42L36 14l7 4-15 24\"/><circle cx=\"24\" cy=\"40\" r=\"2\"/><path d=\"M36 14l7 4-3 6-7-4z\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "gal": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M4 6h40v36H4z\"/><path d=\"M8 10h32v28H8z\"/><path d=\"M17 33v-14h14v14M17 26h14\"/><rect x=\"17\" y=\"24\" width=\"14\" height=\"4\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "studio": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M24 6v6M24 12L13 38M24 12l11 26\"/><circle cx=\"24\" cy=\"12\" r=\"3\"/><path d=\"M17 28h14\"/><path d=\"M4 42h40\"/><rect x=\"21\" y=\"2\" width=\"6\" height=\"5\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "all": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M8 6h32v36H8z\"/><path d=\"M8 18h32M8 30h32\"/><path d=\"M21 12h6M21 36h6\"/><rect x=\"5\" y=\"20\" width=\"38\" height=\"8\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "open": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M4 34L34 8l8 8-30 26z\"/><path d=\"M10 34l2 2M14 30l2 2M18 27l2 2M22 23l2 2M26 20l2 2\"/><rect x=\"34\" y=\"4\" width=\"10\" height=\"12\" transform=\"rotate(45 39 10)\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "ready": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M6 14h36v28H6z\"/><path d=\"M6 14l5-7h26l5 7\"/><path d=\"M15 14v28M33 14v28\"/><rect x=\"16\" y=\"30\" width=\"16\" height=\"11\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "late": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M12 4h24M12 44h24\"/><path d=\"M14 4c0 12 20 12 20 20S14 32 14 44M34 4c0 12-20 12-20 20s20 8 20 20\"/><path d=\"M18 42l6-6 6 6z\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "value": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M24 4v6\"/><path d=\"M14 18l10-8 10 8v24H14z\"/><circle cx=\"24\" cy=\"18\" r=\"2.5\"/><path d=\"M19 28h10M19 34h7\"/><rect x=\"21\" y=\"2\" width=\"6\" height=\"4\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>", "rem": "<svg class=\"v81-ico\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M4 20h40v22H4z\"/><path d=\"M4 20l6-12h28l6 12\"/><path d=\"M18 31h12\"/><rect x=\"14\" y=\"10\" width=\"20\" height=\"6\" fill=\"var(--v81-inlay,#C98A94)\" stroke=\"none\"/></g></svg>"};
 var V82_MAP=[['إجمالي','all'],['مفتوحة','open'],['جاهزة','ready'],['متأخرة','late'],['قيمة','value'],['المتبقي','rem'],['خامات','mrp'],['شراء','pr']];
@@ -33667,6 +33992,8 @@ function v82Dash(){
   new MutationObserver(function(){clearTimeout(t);t=setTimeout(v82Dash,30);}).observe(v,{childList:true,subtree:true});setTimeout(v82Dash,0);})();
 
 
+;/* ===== [43/43] <script> ===== */
+
 /* V83: اسم العمود على كل خلية لعرض الجداول كبطاقات على الهاتف (عرض فقط، كل الأقسام عدا الاستوديو) */
 function v83Label(root){
   [].forEach.call(root.querySelectorAll('table.rec,table.lines'),function(t){var hs=[].map.call(t.querySelectorAll('thead th'),function(th){return th.textContent.trim();});if(!hs.length)return;
@@ -33677,128 +34004,14 @@ function v83Label(root){
     new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){v83Label(v);},60);}).observe(v,{childList:true,subtree:true});v83Label(v);});})();
 
 
-/* =====================================================================
-   تصدير التقرير كملف بدل نافذة الطباعة (للتطبيقات المبنية داخل WebView)
-   نافذة الطباعة غير مدعومة داخل WebView وقد يُغلق التطبيق عند استدعائها،
-   لذلك يُحفظ التقرير المفتوح كملف HTML كامل (بتنسيقه وصوره) يُفتح في Chrome
-   ثم «طباعة / حفظ PDF». في المتصفحات العادية تبقى الطباعة كما هي.
-   ===================================================================== */
-(function(){
-  'use strict';
-  /* اجعلها true لاستخدام التصدير كملف في كل البيئات (مثلًا إن لم يُكتشف التطبيق تلقائيًا) */
-  var FORCE_FILE_EXPORT=false;
-  var nativePrint=window.print;
-
-  function inWebView(){
-    var ua=navigator.userAgent||'';
-    if(/Android/i.test(ua))return /; wv\)|\bwv\b/.test(ua)||/Version\/\d+\.\d+/.test(ua);
-    if(/iPhone|iPad|iPod/i.test(ua))return !/Safari|CriOS|FxiOS|EdgiOS/i.test(ua);
-    return false;
-  }
-  function $(id){return document.getElementById(id);}
-  function escHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-  function note(m){
-    var t=$('toast');if(!t)return;
-    t.textContent=m;t.classList.add('on');clearTimeout(note.h);
-    note.h=setTimeout(function(){t.classList.remove('on');},2600);
-  }
-
-  /* التنسيق: ملفات CSS الخارجية تُدمج داخل الملف (وإن تعذّر جلبها يبقى رابطها)، مع أي <style> مضاف أثناء التشغيل */
-  function collectCss(){
-    var parts=[],jobs=[];
-    [].forEach.call(document.querySelectorAll('link[rel~="stylesheet"],style'),function(el){
-      if(el.tagName==='STYLE'){
-        if(el.closest&&el.closest('#sheetWrap'))return;
-        parts.push({css:el.textContent});return;
-      }
-      var h=el.href;if(!h)return;
-      if(/fonts\.googleapis\.com/.test(h)){parts.push({link:h});return;}
-      var idx=parts.push(null)-1;
-      jobs.push(fetch(h).then(function(r){if(!r.ok)throw new Error('css');return r.text();})
-        .then(function(t){parts[idx]={css:t};})
-        .catch(function(){
-          try{var rules=[].map.call(el.sheet.cssRules,function(x){return x.cssText;}).join('\n');parts[idx]={css:rules};}
-          catch(e){parts[idx]={link:h};}
-        }));
-    });
-    return Promise.all(jobs).then(function(){return parts.filter(Boolean);});
-  }
-
-  /* صور blob: لا تعمل خارج التطبيق، فتُحوَّل إلى data: داخل الملف */
-  function inlineBlobImgs(root){
-    var jobs=[];
-    [].forEach.call(root.querySelectorAll('img'),function(im){
-      var s=im.getAttribute('src')||'';
-      if(s.indexOf('blob:')!==0)return;
-      jobs.push(fetch(s).then(function(r){return r.blob();}).then(function(b){
-        return new Promise(function(res){var fr=new FileReader();fr.onload=function(){im.setAttribute('src',fr.result);res();};fr.onerror=function(){res();};fr.readAsDataURL(b);});
-      }).catch(function(){}));
-    });
-    return Promise.all(jobs);
-  }
-
-  function buildHtml(title,parts,sheetHtml){
-    var h='<!doctype html><html lang="'+escHtml(document.documentElement.getAttribute('lang')||'ar')+'" dir="'+escHtml(document.documentElement.getAttribute('dir')||'rtl')+'"><head>'+
-      '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escHtml(title)+'</title>';
-    parts.forEach(function(p){
-      if(p.css)h+='<style>'+p.css.replace(/<\/style/gi,'<\\/style')+'</style>';
-      else if(p.link)h+='<link rel="stylesheet" href="'+escHtml(p.link)+'">';
-    });
-    h+='<style>html,body{margin:0;background:#fff}'+
-      '#sheetWrap{display:block!important;position:static!important;height:auto!important;max-height:none!important;overflow:visible!important;background:#fff!important;padding:10px!important}'+
-      '#sheetWrap .tools{display:none!important}'+
-      '#nvxBar{position:sticky;top:0;z-index:5;background:#541629;color:#fff;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font:14px/1.5 sans-serif}'+
-      '#nvxBar button{background:#E8C170;color:#3a1020;border:0;border-radius:10px;padding:9px 16px;font:700 14px sans-serif;cursor:pointer}'+
-      '@media print{#nvxBar{display:none!important}}</style></head><body>'+
-      '<div id="nvxBar"><span>اضغط «طباعة / حفظ PDF» ثم اختر «حفظ كملف PDF»</span><button type="button" id="nvxPrint">طباعة / حفظ PDF</button></div>'+
-      sheetHtml+
-      '<script>document.getElementById("nvxPrint").onclick=function(){window.print();};<\/script></body></html>';
-    return h;
-  }
-
-  function showDialog(name,blob){
-    var old=$('nvxExp');if(old)old.remove();
-    var url=URL.createObjectURL(blob),file=null;
-    try{file=new File([blob],name,{type:'text/html'});}catch(e){}
-    var canShare=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}));
-    var ov=document.createElement('div');ov.id='nvxExp';ov.setAttribute('dir','rtl');
-    ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
-    var bs='border:0;border-radius:10px;padding:10px 16px;font:700 14px sans-serif;cursor:pointer;text-decoration:none;display:inline-block';
-    ov.innerHTML='<div style="background:#fff;color:#222;border-radius:16px;max-width:420px;width:100%;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center;font-family:sans-serif">'+
-      '<h3 style="margin:0 0 8px;font-size:18px">ملف التقرير جاهز</h3>'+
-      '<p id="nvxN" style="margin:0 0 6px;font-size:13px;word-break:break-all;color:#541629"></p>'+
-      '<p style="margin:0 0 14px;font-size:12.5px;color:#555;line-height:1.7">احفظ الملف ثم افتحه بمتصفح Chrome واضغط «طباعة / حفظ PDF».</p>'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'+
-      (canShare?'<button type="button" data-x="share" style="'+bs+';background:#541629;color:#fff">مشاركة / حفظ</button>':'')+
-      '<a data-x="dl" style="'+bs+';background:#E8C170;color:#3a1020">تنزيل الملف</a>'+
-      '<button type="button" data-x="close" style="'+bs+';background:#eee;color:#222">إغلاق</button></div></div>';
-    document.body.appendChild(ov);
-    $('nvxN').textContent=name;
-    var a=ov.querySelector('[data-x=dl]');a.href=url;a.setAttribute('download',name);
-    ov.addEventListener('click',function(e){
-      var t=e.target.closest?e.target.closest('[data-x]'):null;
-      if(t&&t.dataset.x==='share'){navigator.share({files:[file],title:name}).catch(function(){});}
-      else if(t&&t.dataset.x==='close'||e.target===ov){ov.remove();setTimeout(function(){URL.revokeObjectURL(url);},60000);}
-    });
-  }
-
-  function exportSheet(){
-    var wrap=$('sheetWrap');
-    if(!wrap||getComputedStyle(wrap).display==='none'){note('لا يوجد تقرير مفتوح لتصديره');return Promise.resolve();}
-    note('جارٍ تجهيز ملف التقرير…');
-    var clone=wrap.cloneNode(true),title=document.title||'تقرير';
-    return Promise.all([collectCss(),inlineBlobImgs(clone)]).then(function(r){
-      var html=buildHtml(title,r[0],clone.outerHTML);
-      var name=String(title).replace(/[\\\/:*?"<>|\r\n]+/g,'-').trim()||'تقرير';
-      showDialog(name+'.html',new Blob([html],{type:'text/html;charset=utf-8'}));
-    }).catch(function(){note('تعذّر تجهيز ملف التقرير');});
-  }
-
-  window.print=function(){
-    if(!(FORCE_FILE_EXPORT||inWebView()))return nativePrint.apply(window,arguments);
-    try{window.dispatchEvent(new Event('beforeprint'));}catch(e){}
-    var fin=function(){try{window.dispatchEvent(new Event('afterprint'));}catch(e){}};
-    var p;try{p=exportSheet();}catch(e){p=Promise.resolve();}
-    p.then(fin,fin);
-  };
+;/* ===== [44/44] <script type="module"> =====
+   كان سكربت module يعمل بعد انتهاء تحميل الصفحة وبعد كل السكربتات أعلاه، لذلك وُضع هنا في النهاية.
+   await في المستوى الأعلى لا تعمل في ملف عادي، فلُفّ الكود نفسه داخل دالة async دون أي تغيير آخر.
+   import() تستخدم خريطة importmap الموجودة في index.html كما في الأصل. */
+(async function(){
+try{
+  const THREE=await import('three');
+  const mod=await import('three/addons/environments/RoomEnvironment.js');
+  window.FVTHREE={THREE:THREE,RoomEnvironment:mod.RoomEnvironment};
+}catch(e){window.FVTHREE_ERR=String(e);}
 })();
